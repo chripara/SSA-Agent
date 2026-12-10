@@ -71,6 +71,13 @@ def test_scenes_have_sorted_style_tags_with_user_tags():
         assert tags == sorted(set(tags)) and "cinematic" in tags and "noir" in tags
 
 
+def test_scenes_have_priority_weights():
+    """US-SSA-E05-S03 C1: weights in (0,1], the most important scene is 1.0."""
+    scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]
+    assert all(0 < scene["weight"] <= 1 for scene in scenes)
+    assert max(scene["weight"] for scene in scenes) == 1.0
+
+
 def test_controlnet_and_lora_hints_are_present():
     """US-SSA-E01-S01 I3: ControlNet and LoRA hints are present, empty in the thin slice."""
     scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]
