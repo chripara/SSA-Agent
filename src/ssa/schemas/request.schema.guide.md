@@ -3,6 +3,4 @@ Purpose:       prove no field can set scene boundaries.
 Tests:         tests/test_request.py::test_rejects_boundary_override_field.
 <<< STORY-GUIDE
 
->>> STORY-GUIDE  US-SSA-E01-S02 - English only
-Purpose:       language enum stays ["en"]; detection lives in language.py.
-<<< STORY-GUIDE
+The `language` enum stays ["en"] (UNSUPPORTED_LANGUAGE); detection of non-English text lives in src/ssa/language.py (NON_ENGLISH_TEXT, US-SSA-E01-S02).
