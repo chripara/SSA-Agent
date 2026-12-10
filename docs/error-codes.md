@@ -51,4 +51,4 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 |---|---|---|
 | `DETERMINISM_CONFIG_INVALID` | the request has no `determinism.seed` and `SSA_SEED_SECRET` is missing or shorter than 16 characters | send a seed, or set the secret |
 
-Later stories add their codes here ( durations, prompts, camera continuity, style tags).
+Later stories add their codes here (prompts, camera continuity, style tags).
