@@ -9,10 +9,8 @@ Variables:
   SSA_OLLAMA_URL     runtime base URL, default http://127.0.0.1:11434; host must be loopback.
   SSA_LLM_TIMEOUT_S  seconds to wait for one model call, default 300.
 
->>> STORY-GUIDE  US-SSA-E06-S02 - Determinism
-Purpose:       add SSA_SEED_SECRET (application secret for seed derivation, SRS-A §9.1); never logged.
-Assumptions:   Q-17.
-<<< STORY-GUIDE
+SSA_SEED_SECRET (seed derivation secret, SRS-A §9.1) is read by ssa.determinism only when a
+request has no seed, so a missing secret never blocks requests that carry their own seed.
 """
 
 import ipaddress

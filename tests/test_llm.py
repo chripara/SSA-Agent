@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from ssa import errors
+from ssa import errors, llm
 from ssa.config import Settings
 from ssa.errors import SsaError
 from ssa.llm import LocalModel
@@ -49,7 +49,7 @@ def model(url: str) -> LocalModel:
 
 def test_sends_deterministic_request_and_parses_json(server):
     assert model(server).generate_json("Split this script.", seed=42) == {"scenes": 1}
-    path, body = FakeOllama.requests[0]
+    path, body = FakeOllama.requests[-1]
     assert path == "/api/generate"
     assert body["model"] == "qwen3:8b"
     assert body["stream"] is False
@@ -61,13 +61,26 @@ def test_sends_deterministic_request_and_parses_json(server):
 def test_passes_a_json_schema_as_format(server):
     schema = {"type": "object", "properties": {"scenes": {"type": "integer"}}}
     model(server).generate_json("x", seed=1, schema=schema)
-    assert FakeOllama.requests[0][1]["format"] == schema
+    assert FakeOllama.requests[-1][1]["format"] == schema
 
 
 def test_ignores_proxy_settings_for_the_local_runtime(server, monkeypatch):
     monkeypatch.setenv("HTTP_PROXY", "http://proxy.invalid:3128")
     monkeypatch.setenv("http_proxy", "http://proxy.invalid:3128")
     assert model(server).generate_json("x", seed=1) == {"scenes": 1}
+
+
+def test_warms_up_once_per_instance(server):
+    """US-SSA-E06-S02: one short warm-up call with the same decoding options before the first real call."""
+    local = model(server)
+    local.generate_json("first", seed=3)
+    local.generate_json("second", seed=3)
+    assert len(FakeOllama.requests) == 3
+    warm = FakeOllama.requests[0][1]
+    assert warm["prompt"] == llm.WARM_UP_PROMPT
+    assert warm["options"]["temperature"] == 0 and warm["options"]["top_k"] == 1
+    assert warm["options"]["num_predict"] == llm.WARM_UP_TOKENS
+    assert [r[1]["prompt"] for r in FakeOllama.requests[1:]] == ["first", "second"]
 
 
 def test_model_not_found(server):

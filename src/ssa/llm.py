@@ -7,22 +7,16 @@ Ollama 0.40.21 and mistral:latest (7.2B, Q4_K_M) on an RTX 5070 Ti. Only this mo
 How a call works:
   1. Build one non-streaming request: model, prompt, format ("json" or a JSON Schema), and
      options temperature 0, top_k 1 and the given seed, so the same input gives the same output
-     on the same machine and model (SRS-A §9; scope of the guarantee is US-SSA-E06-S02).
+     on the same machine and model (SRS-A §9; scope in ssa.determinism).
   2. Send it with a proxy-free opener: environment proxy variables are ignored, so the request
      never leaves the machine even when a proxy is configured.
   3. Parse the model's "response" text as JSON and return it.
 Failures: runtime unreachable, timeout or invalid JSON -> MODEL_INFERENCE_FAILED; HTTP 404 from
 the runtime (model not installed) -> MODEL_NOT_FOUND.
 
->>> STORY-GUIDE  US-SSA-E06-S02 - Determinism
-Purpose:       fixed decoding settings and template_version.
-Build:         pin temperature 0, seed, template_version constant.
-Contract:      -
-Pattern:       plain module functions (architecture.md).
-Collaborates:  determinism.py
-Tests:         tests/test_determinism.py
-Assumptions:   Q-16
-<<< STORY-GUIDE
+Determinism (US-SSA-E06-S02): each LocalModel instance makes one short warm-up call with the
+same decoding options before its first real call, because the first answer after a cold model
+load was seen to differ from later ones. Scope of the guarantee: ssa.determinism.
 """
 
 import json
@@ -36,28 +30,49 @@ from ssa.errors import SsaError
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
+WARM_UP_PROMPT = 'Return the JSON object {"ready": true}.'
+WARM_UP_TOKENS = 8
+
+
 class LocalModel:
-    """Local model runtime client; holds only the Settings, no connection state."""
+    """Local model runtime client; holds the Settings and whether the warm-up call was made."""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self._warm = False
 
     def generate_json(self, prompt: str, seed: int, schema: dict | None = None) -> dict:
         """Ask the local model for a JSON answer.
 
-        Does: one POST to {ollama_url}/api/generate with deterministic decoding; no other side effects.
+        Does: on the first call of this instance, one short warm-up POST (answer ignored); then one
+        POST to {ollama_url}/api/generate with deterministic decoding; no other side effects.
         Takes: prompt (str); seed (int, decoding seed); schema (dict or None, JSON Schema the answer
         must follow; None asks for any JSON object).
         Returns: the parsed JSON answer (dict or list as the model produced it).
         Fails with: SsaError MODEL_NOT_FOUND (runtime answers 404), MODEL_INFERENCE_FAILED
         (unreachable, timeout, HTTP error, answer not JSON).
         """
+        if not self._warm:
+            self._post(WARM_UP_PROMPT, seed, "json", WARM_UP_TOKENS)
+            self._warm = True
+        payload = self._post(prompt, seed, schema if schema is not None else "json", None)
+        try:
+            return json.loads(payload["response"])
+        except (KeyError, TypeError, json.JSONDecodeError) as exc:
+            raise SsaError(
+                errors.MODEL_INFERENCE_FAILED, "local model did not return valid JSON"
+            ) from exc
+
+    def _post(self, prompt: str, seed: int, fmt, num_predict: int | None) -> dict:
+        options = {"temperature": 0, "top_k": 1, "seed": seed}
+        if num_predict is not None:
+            options["num_predict"] = num_predict
         body = {
             "model": self.settings.model_id,
             "prompt": prompt,
             "stream": False,
-            "format": schema if schema is not None else "json",
-            "options": {"temperature": 0, "top_k": 1, "seed": seed},
+            "format": fmt,
+            "options": options,
         }
         url = f"{self.settings.ollama_url}/api/generate"
         request = urllib.request.Request(
@@ -65,7 +80,7 @@ class LocalModel:
         )
         try:
             with _OPENER.open(request, timeout=self.settings.timeout_s) as reply:
-                payload = json.loads(reply.read().decode("utf-8"))
+                return json.loads(reply.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
                 raise SsaError(
@@ -75,14 +90,8 @@ class LocalModel:
             raise SsaError(
                 errors.MODEL_INFERENCE_FAILED, f"local runtime answered HTTP {exc.code}"
             ) from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
             raise SsaError(
                 errors.MODEL_INFERENCE_FAILED,
                 f"local runtime not reachable at {self.settings.ollama_url}: {exc}",
-            ) from exc
-        try:
-            return json.loads(payload["response"])
-        except (KeyError, TypeError, json.JSONDecodeError) as exc:
-            raise SsaError(
-                errors.MODEL_INFERENCE_FAILED, "local model did not return valid JSON"
             ) from exc

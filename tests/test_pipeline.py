@@ -97,7 +97,8 @@ def test_seeds_come_from_the_request_seed():
     assert [s["seed"] for s in scenes] == [20261210, 20261211, 20261212]
 
 
-def test_seed_without_request_seed_is_stable_and_in_range(tmp_path):
+def test_seed_without_request_seed_is_stable_and_in_range(tmp_path, monkeypatch):
+    monkeypatch.setenv("SSA_SEED_SECRET", "test-secret-0123456789")  # US-SSA-E06-S02
     data = json.loads((FIXTURES / "requests" / "ref-01.json").read_text(encoding="utf-8"))
     del data["input"]["options"]["determinism"]
     path = tmp_path / "r.json"
