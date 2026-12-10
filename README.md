@@ -4,7 +4,11 @@
 An offline Python command-line tool that turns a full English script, wrapped in JSON, into an ordered and validated list of scenes with prompts, camera cues, style tags, durations, weights and seeds. It is the first engine in the visual pipeline (before PRE, IMG and VGEN).
 
 ## What it does now
-Nothing implemented yet; see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
+- Inputs: `ssa analyze <request.json>` validates the request against the contract and normalizes the script text; invalid requests get a failed response with an error code ([`docs/error-codes.md`](docs/error-codes.md)) ([US-SSA-E02-S01](stories/EPICS_AND_STORIES.md)).
+- Output contract: `src/ssa/schemas/response.schema.json` defines every scene field and is checked against img-engine's request ([US-SSA-E05-S01](stories/EPICS_AND_STORIES.md)).
+- Local model: `ssa.llm.LocalModel` calls the local Ollama on loopback only ([US-SSA-E01-S03](stories/EPICS_AND_STORIES.md)).
+
+The analysis itself is not built yet; see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
 
 ## What it will do
 - Inputs: one JSON request with the whole script (SRS-A §7.1).
@@ -17,7 +21,9 @@ Details and status: [`docs/phase-0/overview.md`](docs/phase-0/overview.md).
 `cli.py` -> `request.py` (validate, normalize) -> `pipeline.py` -> `segment.py` + `llm.py` -> `enrich.py` -> `durations.py` / `weights.py` / `determinism.py` -> `response.py`. See [`docs/phase-0/architecture.md`](docs/phase-0/architecture.md) and [`docs/phase-0/data-model.md`](docs/phase-0/data-model.md).
 
 ## Getting started
-Requirements: Python 3.11 (Windows or Linux), no network at runtime. A local GGUF model is needed from US-SSA-E01-S03 on (see [`docs/phase-0/environment.md`](docs/phase-0/environment.md)).
+Requirements: Python 3.11 (Windows or Linux), no network at runtime, [Ollama](https://ollama.com) running locally with an installed model (see [`docs/phase-0/environment.md`](docs/phase-0/environment.md)).
+
+Configuration: `SSA_MODEL_ID` (e.g. `mistral:latest`, required), `SSA_OLLAMA_URL` (default `http://127.0.0.1:11434`, loopback only), `SSA_LLM_TIMEOUT_S` (default 300).
 
 Windows (PowerShell):
 ```powershell
@@ -25,6 +31,7 @@ py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 pytest
+$env:SSA_MODEL_ID = "mistral:latest"; pytest -m ollama   # optional, uses the local Ollama
 ruff check .
 ssa analyze path\to\request.json
 ```
@@ -34,6 +41,7 @@ python3.11 -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
 pytest
+SSA_MODEL_ID=mistral:latest pytest -m ollama   # optional, uses the local Ollama
 ruff check .
 ssa analyze path/to/request.json
 ```
@@ -49,6 +57,7 @@ stories/            epics and stories (source of the work)
 docs/phase-0/       plan: overview, architecture, data model, questions ...
 docs/run-log/       run logs per phase and story
 docs/sources/       requirement sources (SRS, review)
+docs/error-codes.md error codes with causes and client actions
 ```
 
 ## For agents and contributors
