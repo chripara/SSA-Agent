@@ -1,0 +1,60 @@
+{
+  "scenes": [
+    {
+      "first_sentence": 0,
+      "location": "harbor pier, dawn, exterior",
+      "characters": [
+        "Nadia",
+        "Tomas"
+      ],
+      "actions": [
+        "Nadia coils a wet rope on her boat",
+        "Tomas runs down the pier with bread",
+        "Nadia tosses Tomas the rope"
+      ],
+      "prompt": "An older fisherwoman coils rope on a small blue boat at a foggy harbor at dawn while her grandson runs down the pier with a paper bag."
+    },
+    {
+      "first_sentence": 8,
+      "location": "boat cabin, morning, interior",
+      "characters": [
+        "Nadia",
+        "Tomas",
+        " "
+      ],
+      "actions": [
+        "Nadia spreads a sea chart",
+        "Tomas leans in, frowning"
+      ],
+      "prompt": "Inside a cramped boat cabin lit by one lamp, a fisherwoman taps a spot on an old sea chart while her grandson leans in."
+    },
+    {
+      "first_sentence": 8,
+      "location": "duplicate start, ignored",
+      "characters": [],
+      "actions": [],
+      "prompt": "ignored"
+    },
+    {
+      "first_sentence": 15,
+      "location": "open sea, noon, exterior",
+      "characters": [
+        "Tomas",
+        "Nadia",
+        "Tomas"
+      ],
+      "actions": [
+        "Tomas hauls the net",
+        "Nadia steers in the rain"
+      ],
+      "prompt": ""
+    },
+    {
+      "first_sentence": 99,
+      "location": "out of range, ignored",
+      "characters": [],
+      "actions": [],
+      "prompt": "ignored"
+    }
+  ]
+}
