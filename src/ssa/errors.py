@@ -8,7 +8,7 @@ docs/error-codes.md; a new code is added here and there in the same commit.
 
 >>> STORY-GUIDE  later stories
 Purpose:       each later story adds the code it raises, in the same style, and documents it in docs/error-codes.md:
-               camera continuity (E04-S02), style tag policy (E04-S03),
+               style tag policy (E04-S03),
 <<< STORY-GUIDE
 """
 
@@ -34,6 +34,7 @@ DETERMINISM_CONFIG_INVALID = "DETERMINISM_CONFIG_INVALID"
 SEGMENTATION_FAILED = "SEGMENTATION_FAILED"
 DURATION_RECONCILE_FAILED = "DURATION_RECONCILE_FAILED"
 PROMPT_GENERATION_FAILED = "PROMPT_GENERATION_FAILED"
+CAMERA_CONTINUITY_FAILED = "CAMERA_CONTINUITY_FAILED"
 
 
 class SsaError(Exception):

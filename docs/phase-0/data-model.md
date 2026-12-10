@@ -23,7 +23,7 @@ erDiagram
 | Options | `language` (`en`), `determinism.seed` (int) | optional | §7.1 |
 | Response | `schema_version`, `job_id`, `status` (`succeeded`/`failed` in v1), `output`, `error` | `succeeded` requires `output` and no `error`; `failed` requires `error` and no `output` | §7.2 |
 | Output | `total_duration_s` (> 0), `scenes[]` (>= 1) | | newer SRS §7 |
-| Scene | `index` (int >= 0), `duration_s` (> 0), `weight`, `location`, `characters[]`, `actions[]`, `camera_cues[]`, `style_cues[]`, `seed` (0..2^32-1), `controlnet{type, strength}`, `lora{name, strength}`, `keyframes{start, end}`, `prompt` (1-600) | all required; ranges fit img-engine `GenerateRequest` | newer SRS §7, US-SSA-E05-S01 |
+| Scene | `index` (int >= 0), `duration_s` (> 0), `weight`, `location`, `characters[]`, `actions[]`, `camera_cues[]` (>= 1; shot size, angle, movement, US-SSA-E04-S02), `style_cues[]`, `seed` (0..2^32-1), `controlnet{type, strength}`, `lora{name, strength}`, `keyframes{start, end}`, `prompt` (1-600) | all required; ranges fit img-engine `GenerateRequest` | newer SRS §7, US-SSA-E05-S01 |
 | Error | `code`, `message` | codes from the newer SRS §9 plus one per validation case (`docs/error-codes.md`) | §7.2, Q-1 |
 
 Internal dataclasses *inf*: `Request(schema_version, job_id, text, language, seed)`; `Scene` mirroring the scene fields.

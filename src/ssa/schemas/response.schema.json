@@ -142,6 +142,7 @@
         },
         "camera_cues": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": "string",
             "minLength": 1

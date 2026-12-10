@@ -12,7 +12,8 @@ other scene field is filled by a fixed rule (US-SSA-E01-S01 thin slice):
 - weight: 1.0 for every scene. US-SSA-E05-S03 replaces this.
 - seed: master seed (ssa.determinism.master_seed: request seed, or HMAC of job_id with
   SSA_SEED_SECRET) + scene index, modulo 2^32; the model call uses the master seed modulo 2^32.
-- camera_cues and style_cues empty (US-SSA-E04-S02, US-SSA-E04-S03); controlnet and lora present
+- camera_cues: [shot size, angle, movement] by ssa.enrich.choose_camera (US-SSA-E04-S02).
+- style_cues empty (US-SSA-E04-S03); controlnet and lora present
   with null values; keyframes from the first and last action.
 - source_span: first and last sentence number of the scene (Q-8), so coverage is visible.
 The prompt template is versioned (TEMPLATE_VERSION, logged per run, SRS-A §9.5); change it
@@ -29,7 +30,7 @@ import logging
 from ssa import determinism, errors
 from ssa.config import load_settings
 from ssa.durations import durations
-from ssa.enrich import refine_prompt
+from ssa.enrich import choose_camera, refine_prompt
 from ssa.errors import SsaError
 from ssa.llm import LocalModel
 from ssa.response import build_succeeded
@@ -54,7 +55,7 @@ def analyze(request, model=None) -> dict:
     Fails with: SsaError from settings and the model (MODEL_NOT_CONFIGURED, REMOTE_LLM_NOT_ALLOWED,
     INVALID_CONFIG, MODEL_NOT_FOUND, MODEL_INFERENCE_FAILED), DETERMINISM_CONFIG_INVALID (no
     request seed and no valid SSA_SEED_SECRET), SEGMENTATION_FAILED and MODEL_OUTPUT_INVALID from
-    ssa.segment, PROMPT_GENERATION_FAILED from ssa.enrich, SCHEMA_VALIDATION_FAILED from the
+    ssa.segment, PROMPT_GENERATION_FAILED and CAMERA_CONTINUITY_FAILED from ssa.enrich, SCHEMA_VALIDATION_FAILED from the
     response check.
     """
     secret = None if request.seed is not None else determinism.load_seed_secret()
@@ -68,9 +69,12 @@ def analyze(request, model=None) -> dict:
     per_scene, total = durations([len(draft["source_text"].split()) for draft in drafts])
     for draft, seconds in zip(drafts, per_scene, strict=True):
         draft["prompt"] = refine_prompt(draft, seconds)
+    cameras = choose_camera(drafts)
     scenes = [
-        _scene(index, draft, base_seed, seconds)
-        for index, (draft, seconds) in enumerate(zip(drafts, per_scene, strict=True))
+        _scene(index, draft, base_seed, seconds, camera)
+        for index, (draft, seconds, camera) in enumerate(
+            zip(drafts, per_scene, cameras, strict=True)
+        )
     ]
     return build_succeeded(request, scenes, total)
 
@@ -90,7 +94,7 @@ def _check_full_coverage(drafts: list[dict], count: int) -> None:
     )
 
 
-def _scene(index: int, draft: dict, base_seed: int, seconds: float) -> dict:
+def _scene(index: int, draft: dict, base_seed: int, seconds: float, camera: list[str]) -> dict:
     first = draft["actions"][0] if draft["actions"] else draft["prompt"]
     last = draft["actions"][-1] if draft["actions"] else draft["prompt"]
     return {
@@ -100,7 +104,7 @@ def _scene(index: int, draft: dict, base_seed: int, seconds: float) -> dict:
         "location": draft["location"],
         "characters": draft["characters"],
         "actions": draft["actions"],
-        "camera_cues": [],
+        "camera_cues": camera,
         "style_cues": [],
         "seed": (base_seed + index) % SEED_SPACE,
         "controlnet": {"type": None, "strength": None},
