@@ -1,0 +1,8 @@
+{
+  "description": "Annotated scene starts (sentence numbers from ssa.text.split_sentences) for US-SSA-E03-S02. Tolerance: +/-1 sentence (Q-9).",
+  "location": [0, 2],
+  "characters": [0, 3],
+  "action": [0, 3],
+  "no-change": [0],
+  "mixed": [0, 3, 6]
+}
