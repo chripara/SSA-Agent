@@ -144,10 +144,13 @@ def test_no_partial_success():
 
 @pytest.mark.ollama
 def test_real_model_on_reference_script():
-    """Opt-in (pytest -m ollama): ref-01 through the real local model gives a schema-valid response."""
+    """Opt-in (pytest -m ollama): ref-01 through the real local model gives a schema-valid response.
+
+    Same-output-twice is not checked here: the first answer after a cold model load can differ
+    (seen on the PC); determinism belongs to US-SSA-E06-S02 (Q-16).
+    """
     if "SSA_MODEL_ID" not in os.environ:
         pytest.fail("set SSA_MODEL_ID to an installed Ollama model to run the ollama tests")
     response = pipeline.analyze(ref01())
     assert list(Draft202012Validator(SCHEMA).iter_errors(response)) == []
     assert len(response["output"]["scenes"]) >= 1
-    assert pipeline.analyze(ref01()) == response
