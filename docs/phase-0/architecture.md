@@ -100,3 +100,4 @@ None yet.
 - E01-S01: the thin slice asks the model once for scene drafts inside `pipeline.py` (location, characters, actions, prompt, source passage) and fills the other fields by fixed rules; `segment.py` and `enrich.py` stay stubs and take over this work in E03 and E04. New codes `MODEL_OUTPUT_INVALID` and `SCHEMA_VALIDATION_FAILED`.
 - E06-S02: guarantee is same machine, model digest, Ollama version, template version and settings; canonical JSON in `determinism.py`; master seed from the request or HMAC-SHA256(`SSA_SEED_SECRET`, job_id); one warm-up call per model instance (Q-16, Q-17 answered).
 - E01-S02: detected non-English text gets its own code `NON_ENGLISH_TEXT` (owner rule: one code per case); offline rule on script share and function words, no dependency (Q-7 answered).
+- E03-S03: every object of the request schema forbids unknown fields (`script_document`, `options` and `determinism` were open before), so no field can set scene boundaries.

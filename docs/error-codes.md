@@ -7,7 +7,7 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 |---|---|---|---|---|
 | - | `INVALID_JSON` | the file is not UTF-8 or not valid JSON | `{"job_id": ` | send a valid UTF-8 JSON document |
 | 1 | `MISSING_FIELD` | a required field is missing (`schema_version`, `job_id`, `request_type`, `input`, `input.script_document`, `input.script_document.text`) | no `request_type` -> `/request_type: required field is missing` | add the field |
-| 2 | `UNKNOWN_FIELD` | a field that the contract does not allow, at the top level or in `input` | `input.scene_boundaries` -> `/input/scene_boundaries: field is not allowed` | remove the field |
+| 2 | `UNKNOWN_FIELD` | a field that the contract does not allow, at any level (`input`, `script_document`, `options`, `determinism`; US-SSA-E03-S03) | `input.scene_boundaries` -> `/input/scene_boundaries: field is not allowed` | remove the field |
 | 3 | `INVALID_SCHEMA_VERSION` | `schema_version` is not `1.0.<n>` | `"2.0.0"` | use a 1.0.x contract version |
 | 4 | `INVALID_REQUEST_TYPE` | `request_type` is not `analyze_script` | `"segment_script"` | use `analyze_script` |
 | 5 | `INVALID_JOB_ID` | `job_id` is not a string of 8-64 characters from `A-Z a-z 0-9 _ -` | `"abc"`, `"job 0001"`, `"job-ü-0001"` | fix the id |
