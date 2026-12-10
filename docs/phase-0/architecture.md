@@ -38,7 +38,7 @@ flowchart LR
 | Naming | modules and functions `snake_case`, dataclasses `PascalCase`, error codes `UPPER_SNAKE` constants without prefix (newer SRS style) | `load_request`, `Request`, `EMPTY_SCRIPT` |
 | Structure | `src/` layout, one module per responsibility, no sub-packages until a module exceeds ~300 lines | `src/ssa/request.py` |
 | Errors | raise `SsaError`; only `cli.py` turns it into a failed response and exit code | `raise SsaError(INVALID_JOB_ID, "job_id too short", "/job_id")` |
-| Exit codes | 0 succeeded, 2 rejected request, 1 failed job | - |
+| Exit codes | 0 succeeded, 2 rejected request, 1 failed analysis (including `INTERNAL_ERROR`) | - |
 | Data flow | dicts only at the edges (JSON in/out); dataclasses inside | `Request.text` |
 | Configuration | env vars `SSA_MODEL_PATH`, `SSA_MODEL_ID`, `SSA_SEED_SECRET` | - |
 | Logging | `logging.getLogger(__name__)`, stderr, never the script text or the secret | - |
@@ -64,12 +64,12 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 |---|---|---|---|---|---|
 | `pyproject.toml` | setup | package, pinned versions, pytest and ruff config | all | yes | real |
 | `src/ssa/__init__.py` | package | version string | all | yes | real |
-| `src/ssa/cli.py` | entry | `ssa analyze <file>`; prints response; exit codes | E02-S01, E01-S01, E06-S03 | yes | stub |
-| `src/ssa/errors.py` | errors | `SsaError`, SRS-A §10 codes | E02-S01 (creates), all | yes | stub |
-| `src/ssa/request.py` | service | parse, validate, normalize -> `Request` | E02-S01, E01-S02 | no | stub |
-| `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | stub |
-| `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03 | yes | stub |
-| `src/ssa/schemas/response.schema.json` | schema | SRS-A §7.2 refined | E05-S01, E01-S01 | yes | stub |
+| `src/ssa/cli.py` | entry | `ssa analyze <file>`; prints response; exit codes | E02-S01, E01-S01, E06-S03 | yes | real (E02-S01 part) |
+| `src/ssa/errors.py` | errors | `SsaError`, error codes (table in `docs/error-codes.md`) | E02-S01 (creates), all | yes | real |
+| `src/ssa/request.py` | service | parse, validate, normalize -> `Request` | E02-S01, E01-S02 | no | real (E02-S01 part) |
+| `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | real (`normalize_text`) |
+| `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03 | yes | real |
+| `src/ssa/schemas/response.schema.json` | schema | envelope SRS-A §7.2, scene fields newer SRS §7 | E05-S01, E01-S01 | yes | real |
 | `src/ssa/language.py` | engine | English detection | E01-S02 | no | stub |
 | `src/ssa/config.py` | config | env settings | E01-S03, E06-S02 | yes | stub |
 | `src/ssa/llm.py` | adapter | local model wrapper, seeded decoding | E01-S03, E01-S01, E06-S02 | yes | stub |
@@ -79,9 +79,11 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | stub |
 | `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | stub |
 | `src/ssa/determinism.py` | helper | seed derivation, canonical JSON | E06-S02, E01-S01 | yes | stub |
-| `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | stub |
+| `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | real (`build_failed`, `serialize`) |
 | `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | stub |
+| `docs/error-codes.md` | document | error code table | E02-S01 (creates), all later codes | yes | real |
 | `tools/benchmark.py` | tool | timing and memory | E06-S01 | no | stub |
+| `tests/fixtures/contracts/img-engine-generate-request.schema.json` | test fixture | img-engine request contract (generated, pinned commit) | E05-S01 | no | real |
 | `tests/test_*.py` | tests | one stub per criterion | per module | - | stub |
 
 ## Deliberate duplications
@@ -92,3 +94,4 @@ None yet.
 - R1: CLI only, synchronous (A-2, Q-3).
 - R1: `options` lives inside `input` as in SRS-A §7.1.
 - R2: error codes follow the newer SRS `.md` §9 plus one code per validation case, documented in `docs/error-codes.md` (Q-1 answer).
+- E05-S01: response scene fields follow the newer SRS §7; controlnet, lora and keyframes are objects; seed is 32-bit to fit img-engine (Q-18 answered).

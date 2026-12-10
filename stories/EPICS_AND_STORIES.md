@@ -65,7 +65,7 @@ JSON-wrapped full text; long scripts; no batch of separate files.
 
 - **priority_weight:** 91 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** integrator,
 - **I want** script embedded in JSON.
@@ -209,7 +209,7 @@ Rich scene objects + totals + weights.
 
 - **priority_weight:** 89 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** data engineer,
 - **I want** location, characters, actions, camera, style, seeds, CN/LoRA, keyframes.

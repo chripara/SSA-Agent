@@ -4,7 +4,10 @@
 An offline Python command-line tool that turns a full English script, wrapped in JSON, into an ordered and validated list of scenes with prompts, camera cues, style tags, durations, weights and seeds. It is the first engine in the visual pipeline (before PRE, IMG and VGEN).
 
 ## What it does now
-Nothing implemented yet; see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
+- Inputs: `ssa analyze <request.json>` validates the request against the contract and normalizes the script text; invalid requests get a failed response with an error code ([`docs/error-codes.md`](docs/error-codes.md)) ([US-SSA-E02-S01](stories/EPICS_AND_STORIES.md)).
+- Output contract: `src/ssa/schemas/response.schema.json` defines every scene field and is checked against img-engine's request ([US-SSA-E05-S01](stories/EPICS_AND_STORIES.md)).
+
+The analysis itself is not built yet; see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
 
 ## What it will do
 - Inputs: one JSON request with the whole script (SRS-A §7.1).
@@ -49,6 +52,7 @@ stories/            epics and stories (source of the work)
 docs/phase-0/       plan: overview, architecture, data model, questions ...
 docs/run-log/       run logs per phase and story
 docs/sources/       requirement sources (SRS, review)
+docs/error-codes.md error codes with causes and client actions
 ```
 
 ## For agents and contributors
