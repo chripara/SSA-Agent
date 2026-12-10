@@ -1,17 +1,17 @@
-"""Tests for segmentation (US-SSA-E03-S01) with a fake model.
-
->>> STORY-GUIDE  US-SSA-E03-S02 - test stubs
-Purpose:       one stub per criterion; the implementing story replaces the skip with the real test.
-Tests:         test_golden_boundaries
-<<< STORY-GUIDE
-"""
+"""Tests for segmentation (US-SSA-E03-S01) and scenery-based boundaries (US-SSA-E03-S02)."""
 
 import copy
+import json
+import os
+from pathlib import Path
 
 import pytest
 
 from ssa import errors, segment
 from ssa.errors import SsaError
+from ssa.text import normalize_text, split_sentences
+
+ANNOTATED = Path(__file__).parent / "fixtures" / "scripts" / "annotated"
 
 SENTENCES = [f"Sentence number {i}." for i in range(10)]
 
@@ -26,12 +26,13 @@ class FakeModel:
         return copy.deepcopy(self.answer)
 
 
-def entry(first, location="place"):
+def entry(first, location=None, characters=("A",), change="location"):
     return {
         "first_sentence": first,
-        "location": location,
-        "characters": ["A"],
-        "actions": ["acts"],
+        "change": change,
+        "location": f"place {first}" if location is None else location,
+        "characters": list(characters),
+        "actions": [f"acts {first}"],
         "prompt": "p",
     }
 
@@ -105,6 +106,81 @@ def test_no_sentences_is_a_segmentation_failure():
     assert info.value.code == errors.SEGMENTATION_FAILED
 
 
-@pytest.mark.skip(reason="US-SSA-E03-S02 not implemented")
-def test_golden_boundaries():
-    """US-SSA-E03-S02 C1."""
+def boundaries(answer_scenes, sentences=SENTENCES):
+    return [
+        d["first_sentence"]
+        for d in segment.segment(sentences, FakeModel({"scenes": answer_scenes}), seed=1)
+    ]
+
+
+def test_no_split_without_a_change():
+    """US-SSA-E03-S02 I3: same location, same characters and no action change -> one scene."""
+    scenes = [entry(0, "Kitchen, night"), entry(4, "kitchen night", change="none")]
+    assert boundaries(scenes) == [0]
+    drafts = segment.segment(SENTENCES, FakeModel({"scenes": scenes}), seed=1)
+    assert drafts[0]["last_sentence"] == 9
+    assert drafts[0]["actions"] == ["acts 0", "acts 4"]
+
+
+def test_location_change_keeps_the_boundary():
+    assert boundaries([entry(0, "kitchen"), entry(4, "station", change="none")]) == [0, 4]
+
+
+def test_character_set_change_keeps_the_boundary():
+    """SRS-A §8.3: sets compared after NFC and case-folding."""
+    same = [entry(0, "office", ["Paul"]), entry(4, "office", ["PAUL"], change="none")]
+    assert boundaries(same) == [0]
+    grown = [entry(0, "office", ["Paul"]), entry(4, "office", ["Paul", "Irene"], change="none")]
+    assert boundaries(grown) == [0, 4]
+
+
+def test_action_change_named_by_the_model_keeps_the_boundary():
+    assert boundaries([entry(0, "gym", ["Kai"]), entry(4, "gym", ["Kai"], change="action")]) == [
+        0,
+        4,
+    ]
+
+
+def test_slugline_always_starts_a_scene():
+    sentences = ["INT. GYM - NIGHT", "Kai stretches.", "EXT. STREET - NIGHT", "Kai runs."]
+    drafts = segment.segment(sentences, FakeModel({"scenes": [entry(0, "gym", ["Kai"])]}), seed=1)
+    assert [d["first_sentence"] for d in drafts] == [0, 2]
+    assert drafts[1]["location"] == "STREET - NIGHT, exterior"
+    same_place = [entry(0, "gym", ["Kai"]), entry(2, "gym", ["Kai"], change="none")]
+    assert boundaries(same_place, sentences) == [0, 2]
+
+
+def annotated():
+    expected = json.loads((ANNOTATED / "expected.json").read_text(encoding="utf-8"))
+    del expected["description"]
+    return expected
+
+
+def test_annotated_set_has_one_script_per_trigger_and_a_no_change_script():
+    """US-SSA-E03-S02 I1: at least five annotated scripts."""
+    assert set(annotated()) == {"location", "characters", "action", "no-change", "mixed"}
+    for name, starts in annotated().items():
+        sentences = split_sentences(
+            normalize_text((ANNOTATED / f"{name}.txt").read_text(encoding="utf-8"))
+        )
+        assert starts[0] == 0 and all(0 <= s < len(sentences) for s in starts)
+
+
+@pytest.mark.ollama
+@pytest.mark.parametrize("name", ["location", "characters", "action", "no-change", "mixed"])
+def test_golden_boundaries(name):
+    """US-SSA-E03-S02 C1, I2 (opt-in, real model): detected starts match the annotation within +/-1 sentence (Q-9)."""
+    from ssa.config import load_settings
+    from ssa.llm import LocalModel
+
+    if "SSA_MODEL_ID" not in os.environ:
+        pytest.fail("set SSA_MODEL_ID to an installed Ollama model to run the ollama tests")
+    sentences = split_sentences(
+        normalize_text((ANNOTATED / f"{name}.txt").read_text(encoding="utf-8"))
+    )
+    found = [
+        d["first_sentence"] for d in segment.segment(sentences, LocalModel(load_settings()), seed=7)
+    ]
+    expected = annotated()[name]
+    assert len(found) == len(expected), (found, expected)
+    assert all(abs(f - e) <= 1 for f, e in zip(found, expected, strict=True)), (found, expected)

@@ -40,7 +40,7 @@ from ssa.text import split_sentences
 
 logger = logging.getLogger(__name__)
 
-TEMPLATE_VERSION = "segment-v1"
+TEMPLATE_VERSION = "segment-v2"
 WORDS_PER_SECOND = 2.5
 MIN_SCENE_S = 2.0
 MAX_PROMPT_CHARS = 600

@@ -2,6 +2,7 @@
   "scenes": [
     {
       "first_sentence": 0,
+      "change": "location",
       "location": "harbor pier, dawn, exterior",
       "characters": [
         "Nadia",
@@ -16,6 +17,7 @@
     },
     {
       "first_sentence": 8,
+      "change": "location",
       "location": "boat cabin, morning, interior",
       "characters": [
         "Nadia",
@@ -30,6 +32,7 @@
     },
     {
       "first_sentence": 8,
+      "change": "location",
       "location": "duplicate start, ignored",
       "characters": [],
       "actions": [],
@@ -37,6 +40,7 @@
     },
     {
       "first_sentence": 15,
+      "change": "location",
       "location": "open sea, noon, exterior",
       "characters": [
         "Tomas",
@@ -51,6 +55,7 @@
     },
     {
       "first_sentence": 99,
+      "change": "location",
       "location": "out of range, ignored",
       "characters": [],
       "actions": [],

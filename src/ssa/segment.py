@@ -13,15 +13,17 @@ and the cleaned model fields (strings trimmed, blank and repeated names dropped)
 Failures: no sentences -> SEGMENTATION_FAILED; answer not in SEGMENT_SCHEMA shape or no start
 inside the text -> MODEL_OUTPUT_INVALID.
 
->>> STORY-GUIDE  US-SSA-E03-S02 - Scenery-based boundaries
-Purpose:       start a scene on location, character-set or action-context change (SRS-A §8.1-8.3).
-Build:         boundary rule with deterministic tie-break.
-Contract:      -
-Pattern:       plain module functions (architecture.md).
-Collaborates:  llm.py
-Tests:         tests/test_segment.py::test_golden_boundaries
-Assumptions:   Q-9
-<<< STORY-GUIDE
+Scenery-based boundaries (US-SSA-E03-S02, SRS-A §8.1-8.3). After the starts are built:
+  4. A slugline sentence (INT./EXT./I/E.) always starts a scene; if the model did not start one
+     there, the scene gets the slugline as location ("KITCHEN - NIGHT, interior") and empty lists.
+  5. Every other boundary is kept only when, compared with the previous scene, the location label
+     differs (lowercase, punctuation removed, spaces collapsed), the character set differs (NFC,
+     case-folded, compared as sorted unique lists, §8.3), or the model marked the scene's
+     "change" as "action". Otherwise the scene is merged into the previous one: its sentences,
+     new characters and actions are appended; location and prompt stay those of the first.
+  The model gives labels, not confidences, so the location threshold tau_loc of §8.2 is the exact
+  comparison of normalized labels. The merge runs left to right, so the same answer always gives
+  the same scenes.
 
 >>> STORY-GUIDE  US-SSA-E02-S02 - Long scripts supported
 Purpose:       deterministic internal chunking when the text exceeds the model context.
@@ -34,11 +36,16 @@ Assumptions:   Q-6
 <<< STORY-GUIDE
 """
 
+import re
+import unicodedata
+
 from jsonschema import Draft202012Validator
 
 from ssa import errors
 from ssa.errors import SsaError
 
+CHANGES = ["location", "characters", "action", "none"]
+_SLUGLINE = re.compile(r"^(INT\.?/EXT|EXT\.?/INT|I/E|INT|EXT)\.?\s+(.+)$")
 _TEXT = {"type": "string"}
 _TEXT_LIST = {"type": "array", "items": _TEXT}
 SEGMENT_SCHEMA = {
@@ -50,9 +57,17 @@ SEGMENT_SCHEMA = {
             "minItems": 1,
             "items": {
                 "type": "object",
-                "required": ["first_sentence", "location", "characters", "actions", "prompt"],
+                "required": [
+                    "first_sentence",
+                    "change",
+                    "location",
+                    "characters",
+                    "actions",
+                    "prompt",
+                ],
                 "properties": {
                     "first_sentence": {"type": "integer"},
+                    "change": {"enum": CHANGES},
                     "location": _TEXT,
                     "characters": _TEXT_LIST,
                     "actions": _TEXT_LIST,
@@ -66,9 +81,11 @@ _VALIDATOR = Draft202012Validator(SEGMENT_SCHEMA)
 
 PROMPT_TEMPLATE = """You split a film script into scenes for an image generator.
 The script is given as numbered sentences. Return JSON with a "scenes" array in script order.
-A new scene starts when the place, the time or the group of people changes.
+A new scene starts only when the place changes, when people enter or leave, or when the action
+changes in kind (for example from talking to fighting). Do not start a scene for every action.
 For each scene give:
 - "first_sentence": the number of the sentence where the scene starts
+- "change": what changed from the previous scene: "location", "characters", "action" or "none"
 - "location": place, time of day, interior or exterior, for example "kitchen, night, interior"
 - "characters": names of the people who appear (people only, no animals or objects)
 - "actions": short phrases, one per visible action
@@ -106,24 +123,69 @@ def segment(sentences: list[str], model, seed: int) -> list[dict]:
         raise SsaError(
             errors.MODEL_OUTPUT_INVALID, "local model gave no scene start inside the text"
         )
+    for index, sentence in enumerate(sentences):
+        heading = _SLUGLINE.match(sentence)
+        if heading and index not in by_start:
+            by_start[index] = _slugline_entry(heading)
     starts = sorted(by_start)
     ends = [nxt - 1 for nxt in starts[1:]] + [len(sentences) - 1]
-    drafts = []
-    for k, (start, end) in enumerate(zip(starts, ends, strict=True)):
+    drafts: list[dict] = []
+    for start, end in zip(starts, ends, strict=True):
         entry = by_start[start]
-        first = 0 if k == 0 else start
-        drafts.append(
-            {
-                "first_sentence": first,
-                "last_sentence": end,
-                "source_text": " ".join(sentences[first : end + 1]),
-                "location": entry["location"].strip(),
-                "characters": list(dict.fromkeys(_clean(entry["characters"]))),
-                "actions": _clean(entry["actions"]),
-                "prompt": entry["prompt"].strip(),
-            }
+        draft = {
+            "first_sentence": 0 if not drafts else start,
+            "last_sentence": end,
+            "location": entry["location"].strip(),
+            "characters": list(dict.fromkeys(_clean(entry["characters"]))),
+            "actions": _clean(entry["actions"]),
+            "prompt": entry["prompt"].strip(),
+        }
+        if (
+            drafts
+            and not _SLUGLINE.match(sentences[start])
+            and not _changed(drafts[-1], draft, entry)
+        ):
+            _merge(drafts[-1], draft)
+        else:
+            drafts.append(draft)
+    for draft in drafts:
+        draft["source_text"] = " ".join(
+            sentences[draft["first_sentence"] : draft["last_sentence"] + 1]
         )
     return drafts
+
+
+def _slugline_entry(heading: re.Match) -> dict:
+    kind = "exterior" if heading.group(1).upper().startswith("EXT") else "interior"
+    return {
+        "change": "location",
+        "location": f"{heading.group(2).strip()}, {kind}",
+        "characters": [],
+        "actions": [],
+        "prompt": "",
+    }
+
+
+def _changed(previous: dict, current: dict, entry: dict) -> bool:
+    return (
+        entry["change"] == "action"
+        or _location_key(previous["location"]) != _location_key(current["location"])
+        or _cast_key(previous["characters"]) != _cast_key(current["characters"])
+    )
+
+
+def _merge(previous: dict, current: dict) -> None:
+    previous["last_sentence"] = current["last_sentence"]
+    previous["characters"] = list(dict.fromkeys(previous["characters"] + current["characters"]))
+    previous["actions"] = previous["actions"] + current["actions"]
+
+
+def _location_key(label: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", label.casefold()).split())
+
+
+def _cast_key(names: list[str]) -> list[str]:
+    return sorted({unicodedata.normalize("NFC", name).casefold() for name in names})
 
 
 def _clean(items: list[str]) -> list[str]:
