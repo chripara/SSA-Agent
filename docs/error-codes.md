@@ -56,4 +56,9 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 |---|---|---|
 | `PROMPT_GENERATION_FAILED` | a scene has no prompt, location, action or script text to build a prompt from; a defect | report it with the `job_id` |
 
-Later stories add their codes here (camera continuity, style tags).
+## Camera (US-SSA-E04-S02), exit code 1
+| Code | When | Client action |
+|---|---|---|
+| `CAMERA_CONTINUITY_FAILED` | the chosen camera cues use a value outside the vocabulary or break a continuity rule (shot jump or unasked angle change at the same location); a defect | report it with the `job_id` |
+
+Later stories add their codes here (style tags).
