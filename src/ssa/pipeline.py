@@ -3,8 +3,9 @@ Run one analysis: script text -> sentences -> scenes -> succeeded response.
 
 The text is split into sentences (ssa.text.split_sentences) and grouped into contiguous scenes by
 one local model call (ssa.segment.segment, US-SSA-E03-S01), which also returns location,
-characters, actions and a prompt per scene. An empty prompt is replaced by location and actions,
-or else by the scene's own script passage; prompts are cut to 600 characters at a word. Every
+characters, actions and a draft prompt per scene. Each draft prompt is made clear by fixed rules
+(ssa.enrich.refine_prompt, US-SSA-E04-S01): no repeats, subject/action/setting present, 10 words
+up to a duration-band limit, at most 600 characters. Every
 other scene field is filled by a fixed rule (US-SSA-E01-S01 thin slice):
 - duration_s and total_duration_s: ssa.durations (US-SSA-E05-S02): proportional to the words of
   each scene's passage, floor 2 s, exact sum in milliseconds.
@@ -28,6 +29,7 @@ import logging
 from ssa import determinism, errors
 from ssa.config import load_settings
 from ssa.durations import durations
+from ssa.enrich import refine_prompt
 from ssa.errors import SsaError
 from ssa.llm import LocalModel
 from ssa.response import build_succeeded
@@ -37,7 +39,6 @@ from ssa.text import split_sentences
 logger = logging.getLogger(__name__)
 
 TEMPLATE_VERSION = "segment-v2"
-MAX_PROMPT_CHARS = 600
 SEED_SPACE = 2**32
 
 
@@ -53,7 +54,8 @@ def analyze(request, model=None) -> dict:
     Fails with: SsaError from settings and the model (MODEL_NOT_CONFIGURED, REMOTE_LLM_NOT_ALLOWED,
     INVALID_CONFIG, MODEL_NOT_FOUND, MODEL_INFERENCE_FAILED), DETERMINISM_CONFIG_INVALID (no
     request seed and no valid SSA_SEED_SECRET), SEGMENTATION_FAILED and MODEL_OUTPUT_INVALID from
-    ssa.segment, SCHEMA_VALIDATION_FAILED from the response check.
+    ssa.segment, PROMPT_GENERATION_FAILED from ssa.enrich, SCHEMA_VALIDATION_FAILED from the
+    response check.
     """
     secret = None if request.seed is not None else determinism.load_seed_secret()
     base_seed = determinism.master_seed(request.seed, request.job_id, secret) % SEED_SPACE
@@ -63,9 +65,9 @@ def analyze(request, model=None) -> dict:
     sentences = split_sentences(request.text)
     drafts = segment(sentences, model, base_seed)
     _check_full_coverage(drafts, len(sentences))
-    for draft in drafts:
-        draft["prompt"] = _cut(draft["prompt"] or _fallback_prompt(draft), MAX_PROMPT_CHARS)
     per_scene, total = durations([len(draft["source_text"].split()) for draft in drafts])
+    for draft, seconds in zip(drafts, per_scene, strict=True):
+        draft["prompt"] = refine_prompt(draft, seconds)
     scenes = [
         _scene(index, draft, base_seed, seconds)
         for index, (draft, seconds) in enumerate(zip(drafts, per_scene, strict=True))
@@ -110,15 +112,3 @@ def _scene(index: int, draft: dict, base_seed: int, seconds: float) -> dict:
             "last_sentence": draft["last_sentence"],
         },
     }
-
-
-def _fallback_prompt(draft: dict) -> str:
-    actions = "; ".join(draft["actions"])
-    return ": ".join(part for part in (draft["location"], actions) if part) or draft["source_text"]
-
-
-def _cut(text: str, limit: int) -> str:
-    if len(text) <= limit:
-        return text
-    cut = text[: limit + 1].rsplit(" ", 1)[0].rstrip()
-    return cut or text[:limit]

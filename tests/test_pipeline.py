@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from ssa import errors, pipeline, segment
+from ssa import enrich, errors, pipeline, segment
 from ssa.durations import D_MIN_S
 from ssa.errors import SsaError
 from ssa.request import load_request
@@ -67,15 +67,27 @@ def test_cleans_model_answer():
     assert scenes[2]["characters"] == ["Tomas", "Nadia"]
     assert (
         scenes[2]["prompt"]
-        == "open sea, noon, exterior: Tomas hauls the net; Nadia steers in the rain"
+        == "open sea, noon, exterior: Tomas hauls the net, Nadia steers in the rain."
     )
 
 
 def test_long_prompt_is_cut_at_a_word_boundary():
+    """US-SSA-E04-S01: a long draft is cut to the duration band's word limit and 600 characters."""
+    answer = copy.deepcopy(ANSWER)
+    answer["scenes"][0]["prompt"] = " ".join(f"word{i}" for i in range(200))
+    scene = pipeline.analyze(ref01(), model=FakeModel(answer))["output"]["scenes"][0]
+    words = scene["prompt"].split()
+    assert 0 < len(scene["prompt"]) <= 600 and scene["prompt"].endswith(".")
+    assert len(words) <= enrich.max_words(scene["duration_s"])
+    assert all(w.rstrip(".").startswith("word") or w.isalpha() for w in words[-3:])
+
+
+def test_repeated_draft_prompt_is_cleaned():
+    """US-SSA-E04-S01: doubled words in the draft do not reach the response."""
     answer = copy.deepcopy(ANSWER)
     answer["scenes"][0]["prompt"] = "wave " * 200
     prompt = pipeline.analyze(ref01(), model=FakeModel(answer))["output"]["scenes"][0]["prompt"]
-    assert 0 < len(prompt) <= 600 and prompt.endswith("wave")
+    assert "wave wave" not in prompt and 10 <= len(prompt.split())
 
 
 def test_durations_follow_text_length_and_sum_to_total():
