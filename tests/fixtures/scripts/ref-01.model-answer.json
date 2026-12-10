@@ -1,25 +1,60 @@
 {
   "scenes": [
     {
+      "first_sentence": 0,
       "location": "harbor pier, dawn, exterior",
-      "characters": ["Nadia", "Tomas"],
-      "actions": ["Nadia coils a wet rope on her boat", "Tomas runs down the pier with bread", "Nadia tosses Tomas the rope"],
-      "prompt": "An older fisherwoman coils rope on a small blue boat at a foggy harbor at dawn while her grandson runs down the pier with a paper bag.",
-      "source_text": "Fog rolls over the water. NADIA, a fisherwoman in her sixties, coils a wet rope on the deck of a small blue boat. Gulls circle above the masts. TOMAS, her grandson, runs down the pier with a paper bag of bread. You forgot breakfast again. Nadia smiles, takes the bag and tosses him the rope."
+      "characters": [
+        "Nadia",
+        "Tomas"
+      ],
+      "actions": [
+        "Nadia coils a wet rope on her boat",
+        "Tomas runs down the pier with bread",
+        "Nadia tosses Tomas the rope"
+      ],
+      "prompt": "An older fisherwoman coils rope on a small blue boat at a foggy harbor at dawn while her grandson runs down the pier with a paper bag."
     },
     {
+      "first_sentence": 8,
       "location": "boat cabin, morning, interior",
-      "characters": ["Nadia", "Tomas", " "],
-      "actions": ["Nadia spreads a sea chart", "Tomas leans in, frowning"],
-      "prompt": "Inside a cramped boat cabin lit by one lamp, a fisherwoman taps a spot on an old sea chart while her grandson leans in.",
-      "source_text": "A cramped cabin lit by a single lamp. Nadia spreads an old sea chart on the table and taps a spot far from the coast. Tomas leans in, frowning. The storm will pass by noon. We go out there."
+      "characters": [
+        "Nadia",
+        "Tomas",
+        " "
+      ],
+      "actions": [
+        "Nadia spreads a sea chart",
+        "Tomas leans in, frowning"
+      ],
+      "prompt": "Inside a cramped boat cabin lit by one lamp, a fisherwoman taps a spot on an old sea chart while her grandson leans in."
     },
     {
+      "first_sentence": 8,
+      "location": "duplicate start, ignored",
+      "characters": [],
+      "actions": [],
+      "prompt": "ignored"
+    },
+    {
+      "first_sentence": 15,
       "location": "open sea, noon, exterior",
-      "characters": ["Tomas", "Nadia", "Tomas"],
-      "actions": ["Tomas hauls the net", "Nadia steers in the rain"],
-      "prompt": "",
-      "source_text": "The boat cuts through grey waves. Tomas hauls the net while Nadia steers, rain streaming down her face. The net comes up heavy and silver with fish."
+      "characters": [
+        "Tomas",
+        "Nadia",
+        "Tomas"
+      ],
+      "actions": [
+        "Tomas hauls the net",
+        "Nadia steers in the rain"
+      ],
+      "prompt": ""
+    },
+    {
+      "first_sentence": 99,
+      "location": "out of range, ignored",
+      "characters": [],
+      "actions": [],
+      "prompt": "ignored"
     }
   ]
 }

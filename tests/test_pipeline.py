@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from ssa import errors, pipeline
+from ssa import errors, pipeline, segment
 from ssa.errors import SsaError
 from ssa.request import load_request
 
@@ -109,12 +109,22 @@ def test_seed_without_request_seed_is_stable_and_in_range(tmp_path, monkeypatch)
     assert all(0 <= s["seed"] <= 4294967295 for s in first["output"]["scenes"])
 
 
-def test_asks_the_model_with_the_script_and_a_schema():
+def test_asks_the_model_with_numbered_sentences_and_a_schema():
     model = FakeModel(ANSWER)
     pipeline.analyze(ref01(), model=model)
     prompt, _, schema = model.calls[0]
-    assert "INT. BOAT CABIN - MORNING" in prompt
-    assert schema == pipeline.DRAFT_SCHEMA
+    assert "[8] INT. BOAT CABIN - MORNING" in prompt
+    assert schema == segment.SEGMENT_SCHEMA
+
+
+def test_scenes_report_their_source_span():
+    """US-SSA-E03-S01 (Q-8): coverage can be checked from the output."""
+    scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]
+    assert [s["source_span"] for s in scenes] == [
+        {"first_sentence": 0, "last_sentence": 7},
+        {"first_sentence": 8, "last_sentence": 14},
+        {"first_sentence": 15, "last_sentence": 18},
+    ]
 
 
 @pytest.mark.parametrize(
@@ -127,15 +137,15 @@ def test_unusable_model_answer_is_reported(answer):
     assert info.value.code == errors.MODEL_OUTPUT_INVALID
 
 
-def test_scene_with_no_content_is_reported():
+def test_scene_with_no_content_takes_its_prompt_from_the_script():
     answer = {
         "scenes": [
-            {"location": " ", "characters": [], "actions": [], "prompt": " ", "source_text": ""}
+            {"first_sentence": 0, "location": " ", "characters": [], "actions": [], "prompt": " "}
         ]
     }
-    with pytest.raises(SsaError) as info:
-        pipeline.analyze(ref01(), model=FakeModel(answer))
-    assert info.value.code == errors.MODEL_OUTPUT_INVALID
+    scene = pipeline.analyze(ref01(), model=FakeModel(answer))["output"]["scenes"][0]
+    assert scene["prompt"].startswith("EXT. HARBOR PIER - DAWN Fog rolls over the water.")
+    assert len(scene["prompt"]) <= 600
 
 
 @pytest.mark.skip(reason="US-SSA-E02-S03 not implemented")
