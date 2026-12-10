@@ -6,15 +6,10 @@ that order, from the tuples below. Cue words (matched as whole words on the scen
 prompt, case-insensitive) let the text ask for a value; see ssa.enrich.choose_camera for the
 priority order. SHOT_SIZES is ordered from far to near: continuity allows one step at a time.
 
->>> STORY-GUIDE  US-SSA-E04-S03 - Style tags per scene
-Purpose:       documented style tag vocabulary.
-Build:         STYLE_TAGS tuple, e.g. ('cinematic', 'noir', 'pastel').
-Contract:      -
-Pattern:       plain module functions (architecture.md).
-Collaborates:  enrich.py
-Tests:         tests/test_enrich.py
-Assumptions:   Q-11
-<<< STORY-GUIDE
+Style (US-SSA-E04-S03): STYLE_TAGS is the vocabulary of derived tags. "cinematic" is always
+given; the others come from whole-word cue words in the scene's location, actions and prompt
+(STYLE_CUES, checked in this order for time of day; every matching place and weather tag is
+added). User tags (input.options.style_tags) are not limited to this vocabulary.
 """
 
 SHOT_SIZES = ("wide shot", "medium shot", "close-up")
@@ -36,3 +31,29 @@ TRACKING_WORDS = (
     "chases", "ride", "rides", "race", "races", "flee", "flees", "follow", "follows",
 )  # fmt: skip
 PANNING_WORDS = ("looks around", "scans", "glances around", "surveys")
+
+STYLE_TAGS = (
+    "cinematic",
+    "dawn",
+    "day",
+    "dusk",
+    "exterior",
+    "fog",
+    "interior",
+    "night",
+    "rain",
+    "snow",
+)
+TIME_CUES = (
+    ("dawn", ("dawn", "sunrise", "daybreak")),
+    ("dusk", ("dusk", "sunset", "evening", "twilight")),
+    ("night", ("night", "midnight", "nighttime")),
+    ("day", ("day", "morning", "noon", "afternoon", "daytime")),
+)
+STYLE_CUES = (
+    ("interior", ("interior", "int")),
+    ("exterior", ("exterior", "ext")),
+    ("rain", ("rain", "rains", "raining", "storm", "downpour")),
+    ("fog", ("fog", "mist", "foggy", "misty")),
+    ("snow", ("snow", "snows", "snowing", "blizzard")),
+)

@@ -61,6 +61,16 @@ def test_scenes_have_camera_cues():
         assert len(scene["camera_cues"]) == 3 and all(scene["camera_cues"])
 
 
+def test_scenes_have_sorted_style_tags_with_user_tags():
+    """US-SSA-E04-S03 C1, I3: every scene has sorted tags, including the request's user tags."""
+    request = ref01()
+    request = type(request)(**{**request.__dict__, "style_tags": ("noir",)})
+    scenes = pipeline.analyze(request, model=FakeModel(ANSWER))["output"]["scenes"]
+    for scene in scenes:
+        tags = scene["style_cues"]
+        assert tags == sorted(set(tags)) and "cinematic" in tags and "noir" in tags
+
+
 def test_controlnet_and_lora_hints_are_present():
     """US-SSA-E01-S01 I3: ControlNet and LoRA hints are present, empty in the thin slice."""
     scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]
