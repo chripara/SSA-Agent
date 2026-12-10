@@ -32,7 +32,7 @@
 | Q-10 | "Prompts tied to duration": how? | E04-S01 | Prompt length band scales with duration band | |
 | Q-11 | User-supplied style tags: request field and rule (replace, merge, allowed values)? | Q D3 says user may give tags; §7.1 has no field | Add `input.options.style_tags`; merge, user tags first | |
 | Q-12 | Image engine input schema available, or use a stub? | E05-S01 criterion | Stub until the engine exists | img-engine exists (chripara/img-engine): contract test against its GenerateRequest schema (answered with US-SSA-E05-S01). |
-| Q-13 | Duration model constants: words per second and D_MIN? | §8.4 | 2.5 words/s, D_MIN 2 s | |
+| Q-13 | Duration model constants: words per second and D_MIN? | §8.4 | 2.5 words/s, D_MIN 2 s | Recommended default taken (owner asked to finish all stories): 2.5 words/s, D_MIN 2 s (US-SSA-E05-S02). |
 | Q-14 | Meaning and scale of `priority_weight`? | E05-S03 | Importance in (0,1] | |
 | Q-15 | Benchmark thresholds T_PROC and T_MEM? | E06-S01 | 300 s, 16 GB until measured | |
 | Q-16 | Determinism scope: same machine only, or across machines/GPUs? | E06-S02. Evidence from US-SSA-E01-S03 on the PC: with temperature 0 and top_k 1, mistral:latest repeats its output exactly, and a different seed gives the same output, so the seed alone does not vary results. From US-SSA-E01-S01: the first answer after a cold model load differed from the next one (reproduced after `ollama stop`); with the model loaded, 6 of 6 runs were identical. E06-S02 must handle this (for example a warm-up call) | Same machine, model file, runtime and settings | Same machine, model digest, Ollama version, template version and settings; one warm-up call against the cold-start difference (answered with US-SSA-E06-S02). |
