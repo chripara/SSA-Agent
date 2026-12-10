@@ -12,7 +12,7 @@
 | A-2 | Synchronous CLI `ssa analyze <file>` prints the response JSON; no HTTP, no job queue; `status` is `succeeded` or `failed`. | E02-S01, E01-S01 | high |
 | A-3 | Empty and whitespace-only `text` both give `EMPTY_SCRIPT`, checked before the generic schema error. | E02-S01 | medium |
 | A-4 | `script_document` is an object with `text` (§7.1), not a bare string (§11.3). | E02-S01 | medium |
-| A-5 | Local LLM runs in-process through llama.cpp (GGUF). | E01-S03 | high |
+| A-5 | Revised by US-SSA-E01-S03: local LLM is the installed Ollama on loopback (`127.0.0.1:11434`), model `mistral:latest`; non-loopback URLs are refused. | E01-S03 | high |
 | A-6 | "No maximum length" = measured, documented supported size, with deterministic internal chunking. | E02-S02 | medium |
 | A-7 | Target environment = the development machine. | all | medium |
 | A-8 | A failed response echoes `job_id` when it is a string in the request, otherwise `""`; `schema_version` is the response contract version `1.0.0` (revised by US-SSA-E02-S01). | E02-S01 | low |
@@ -24,7 +24,7 @@
 | Q-2 | Accept the build order that starts with the input contract instead of `priority_weight` order? | E03-S01 (98) needs the contract (91) | Yes | |
 | Q-3 | CLI only in v1, or also localhost HTTP? | SRS-B defines `POST /v1/scenes/analyze`; "no network calls" | CLI only in v1 | |
 | Q-4 | E02-S01 I3 (same output for inputs that differ only in normalization): check on the normalized request until E01-S01 produces output? | No analysis exists yet | Yes; E06-S02 extends it to the full output | Round 2: as the agent prefers (default taken). |
-| Q-5 | Reference hardware: CPU, GPU/VRAM, OS; which model file (name, quantization)? | Needed to pin the LLM runtime build | Your development PC; a 7-8B instruct model in Q4_K_M GGUF | |
+| Q-5 | Reference hardware: CPU, GPU/VRAM, OS; which model file (name, quantization)? | Needed to pin the LLM runtime build | Your development PC; a 7-8B instruct model in Q4_K_M GGUF | RTX 5070 Ti (Blackwell, 16 GB); Ollama with the installed `mistral:latest`; loopback only (answered with US-SSA-E01-S03). |
 | Q-6 | "No maximum length": measured supported size, or truly unlimited? | NFR-001 placeholder 7,500 words | Measured size + deterministic chunking | |
 | Q-7 | English only: reject by `language` option only, or also detect non-English text? Which error code for detected text? | No code in SRS-A; .md has `UNSUPPORTED_LANGUAGE` | Both; use `UNSUPPORTED_LANGUAGE` for both | |
 | Q-8 | Add optional `source_span` to each scene so coverage can be checked from output? | E03-S01 | Yes | |

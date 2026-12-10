@@ -20,4 +20,13 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 |---|---|---|
 | `INTERNAL_ERROR` | an unexpected failure during analysis; until US-SSA-E01-S01 every valid request ends here because the analysis is not built yet | report it with the `job_id` |
 
+## Configuration and local model (US-SSA-E01-S03), exit code 1
+| Code | When | Client action |
+|---|---|---|
+| `MODEL_NOT_CONFIGURED` | `SSA_MODEL_ID` is not set | set it to an installed Ollama model, e.g. `mistral:latest` |
+| `REMOTE_LLM_NOT_ALLOWED` | `SSA_OLLAMA_URL` is not http(s) on a loopback host (`127.0.0.0/8`, `::1`, `localhost`) | point it to the local Ollama |
+| `INVALID_CONFIG` | `SSA_LLM_TIMEOUT_S` is not a positive number | fix the value |
+| `MODEL_NOT_FOUND` | the local runtime answers 404 for the model | `ollama pull <model>` or change `SSA_MODEL_ID` |
+| `MODEL_INFERENCE_FAILED` | runtime not reachable, timeout, HTTP error, or the answer is not JSON | start Ollama; retry; check the GPU |
+
 Later stories add their codes here (model, segmentation, durations, prompts, camera continuity, determinism configuration, style tags, response schema gate).
