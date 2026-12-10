@@ -192,6 +192,24 @@ def test_inputs_differing_only_in_normalization_give_the_same_request():
     assert parse_request(json.dumps(plain)) == parse_request(json.dumps(messy))
 
 
-@pytest.mark.skip(reason="US-SSA-E03-S03 not implemented")
-def test_rejects_boundary_override_field():
-    """US-SSA-E03-S03 I1 a boundary field is rejected."""
+@pytest.mark.parametrize(
+    "path",
+    [
+        ("scene_boundaries",),
+        ("input", "scene_boundaries"),
+        ("input", "script_document", "boundaries"),
+        ("input", "options", "segmentation"),
+        ("input", "options", "determinism", "scene_breaks"),
+    ],
+)
+def test_rejects_boundary_override_field(path):
+    """US-SSA-E03-S03 C1, I1: no field at any level can set scene boundaries."""
+    data = with_value(valid(), [0, 3, 7], *path)
+    error = rejection(data)
+    assert error.code == errors.UNKNOWN_FIELD
+    assert error.pointer == "/" + "/".join(path)
+
+
+def test_only_documented_inputs_reach_the_analysis():
+    """US-SSA-E03-S03 I2: the typed request carries only the documented fields."""
+    assert set(Request.__dataclass_fields__) == {"schema_version", "job_id", "text", "language", "seed"}

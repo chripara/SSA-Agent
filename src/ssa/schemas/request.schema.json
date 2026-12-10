@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/schemas/semantic-scene-analyzer.request.v1.json",
   "title": "Semantic Scene Analyzer request",
-  "description": "Request contract of SRS-A §7.1 with the field rules of §7.3 (job_id charset). US-SSA-E02-S01. Error codes per violation: docs/error-codes.md. Whitespace-only text is rejected in code (request.py), because JSON Schema cannot trim Unicode whitespace.",
+  "description": "Request contract of SRS-A §7.1 with the field rules of §7.3 (job_id charset). US-SSA-E02-S01. Error codes per violation: docs/error-codes.md. Whitespace-only text is rejected in code (request.py), because JSON Schema cannot trim Unicode whitespace. Every object forbids unknown fields, so no field can set scene boundaries (US-SSA-E03-S03).",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "job_id", "request_type", "input"],
@@ -17,6 +17,7 @@
       "properties": {
         "script_document": {
           "type": "object",
+          "additionalProperties": false,
           "required": ["text"],
           "properties": {
             "text": { "type": "string", "minLength": 1 }
@@ -24,9 +25,11 @@
         },
         "options": {
           "type": "object",
+          "additionalProperties": false,
           "properties": {
             "determinism": {
               "type": "object",
+              "additionalProperties": false,
               "properties": {
                 "seed": { "type": "integer" }
               }
