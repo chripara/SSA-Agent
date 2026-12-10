@@ -1,4 +1,4 @@
-"""Tests for responses: the failed envelope (US-SSA-E02-S01) and the response contract (US-SSA-E05-S01, newer SRS §7)."""
+"""Tests for responses: the failed envelope (US-SSA-E02-S01), the response contract (US-SSA-E05-S01, newer SRS §7) and the succeeded response (US-SSA-E01-S01)."""
 
 import copy
 import json
@@ -7,7 +7,10 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from ssa.response import RESPONSE_SCHEMA_VERSION, build_failed, serialize
+from ssa import errors
+from ssa.errors import SsaError
+from ssa.request import Request
+from ssa.response import RESPONSE_SCHEMA_VERSION, build_failed, build_succeeded, serialize
 
 ROOT = Path(__file__).parent
 SCHEMA = json.loads(
@@ -164,6 +167,22 @@ def test_controlnet_types_match_img_engine():
     assert ours == theirs
 
 
-@pytest.mark.skip(reason="US-SSA-E01-S01 not implemented")
+REQUEST = Request(schema_version="1.0.0", job_id="job-0001", text="x", seed=1)
+
+
 def test_builds_valid_succeeded_response():
-    """US-SSA-E01-S01 I1 response validates."""
+    """US-SSA-E01-S01 I1: the succeeded response validates and echoes the job id."""
+    scenes = copy.deepcopy(SAMPLE["output"]["scenes"])
+    response = build_succeeded(REQUEST, scenes, 9.5)
+    assert errors_of(response) == []
+    assert response == SAMPLE
+
+
+def test_invalid_succeeded_response_is_refused():
+    """NFR-005: a response that breaks the schema is never emitted."""
+    scenes = copy.deepcopy(SAMPLE["output"]["scenes"])
+    scenes[0]["seed"] = -1
+    with pytest.raises(SsaError) as info:
+        build_succeeded(REQUEST, scenes, 9.5)
+    assert info.value.code == errors.SCHEMA_VALIDATION_FAILED
+    assert "/output/scenes/0/seed" in info.value.message

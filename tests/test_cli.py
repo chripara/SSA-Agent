@@ -1,13 +1,20 @@
-"""Tests for the command-line entry point (US-SSA-E02-S01)."""
+"""Tests for the command-line entry point (US-SSA-E02-S01, US-SSA-E01-S01)."""
 
 import json
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from ssa.cli import main
+from tests.test_llm import FakeOllama, server  # noqa: F401 - fixture
 
 FIXTURES = Path(__file__).parent / "fixtures" / "requests"
+SCHEMA = json.loads(
+    (Path(__file__).parent.parent / "src" / "ssa" / "schemas" / "response.schema.json").read_text(
+        encoding="utf-8"
+    )
+)
 
 
 def run(capsys, *argv: str) -> tuple[int, dict]:
@@ -40,17 +47,35 @@ def test_failed_response_for_missing_file(tmp_path, capsys):
     assert response["job_id"] == ""
 
 
-def test_valid_request_reaches_analysis(capsys):
-    """Until US-SSA-E01-S01 the analysis is a stub: the CLI reports INTERNAL_ERROR, exit 1, still one JSON document."""
+def test_valid_request_without_model_setting_fails(capsys, monkeypatch):
+    """A valid request with no SSA_MODEL_ID ends with MODEL_NOT_CONFIGURED, exit 1, one JSON document."""
+    monkeypatch.delenv("SSA_MODEL_ID", raising=False)
     code, response = run(capsys, "analyze", str(FIXTURES / "valid-minimal.json"))
     assert code == 1
     assert response["job_id"] == "job-0001"
-    assert response["error"]["code"] == "INTERNAL_ERROR"
+    assert response["error"]["code"] == "MODEL_NOT_CONFIGURED"
 
 
-@pytest.mark.skip(reason="US-SSA-E01-S01 not implemented")
-def test_prints_succeeded_response():
-    """US-SSA-E01-S01 C1 end to end."""
+def test_prints_succeeded_response(server, capsys, monkeypatch):  # noqa: F811
+    """US-SSA-E01-S01 C1 end to end: request file -> fake local model on 127.0.0.1 -> succeeded JSON, exit 0."""
+    answer = (FIXTURES.parent / "scripts" / "ref-01.model-answer.json").read_text(encoding="utf-8")
+    FakeOllama.reply = (200, {"response": answer, "done": True})
+    monkeypatch.setenv("SSA_MODEL_ID", "mistral:latest")
+    monkeypatch.setenv("SSA_OLLAMA_URL", server)
+    code, response = run(capsys, "analyze", str(FIXTURES / "ref-01.json"))
+    assert code == 0
+    assert response["status"] == "succeeded"
+    assert len(response["output"]["scenes"]) == 3
+    assert list(Draft202012Validator(SCHEMA).iter_errors(response)) == []
+
+
+def test_model_failure_gives_failed_response(server, capsys, monkeypatch):  # noqa: F811
+    FakeOllama.reply = (200, {"response": '{"scenes": []}', "done": True})
+    monkeypatch.setenv("SSA_MODEL_ID", "mistral:latest")
+    monkeypatch.setenv("SSA_OLLAMA_URL", server)
+    code, response = run(capsys, "analyze", str(FIXTURES / "ref-01.json"))
+    assert code == 1
+    assert response["error"]["code"] == "MODEL_OUTPUT_INVALID"
 
 
 @pytest.mark.skip(reason="US-SSA-E06-S03 not implemented")
