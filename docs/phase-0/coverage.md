@@ -29,8 +29,8 @@
 
 ## First story: restated "after" with examples
 - Valid fixture `tests/fixtures/requests/valid-minimal.json` -> accepted; `Request.text` normalized.
-- `job_id: "abc"` -> `failed`, `SSA_INVALID_JSON`, exit 2.
-- `text: "  \n\t"` -> `failed`, `SSA_EMPTY_SCRIPT`, exit 2.
+- `job_id: "abc"` -> `failed`, `INVALID_JOB_ID`, exit 2.
+- `text: "  \n\t"` -> `failed`, `EMPTY_SCRIPT`, exit 2.
 - `"Café \r\nline  "` and `"Café\nline"` -> same normalized text.
 
 ## File -> story

@@ -26,7 +26,7 @@ flowchart LR
 | Domain data | Frozen dataclasses (`Request`, `Scene`) | Typed, immutable, simple | Pydantic (extra dependency) |
 | Engines | Plain module functions (`segment`, `refine_prompt` ...) | One way per job, easy to read | Strategy classes |
 | LLM access | One adapter module `llm.py` with a `LocalModel` wrapper | Single place for the third-party runtime | Calling the runtime everywhere |
-| Errors | `SsaError(code, message, pointer)`; codes as constants in `errors.py` | §10 codes in one place | Exception class per code |
+| Errors | `SsaError(code, message, pointer)`; codes as constants in `errors.py`, table in `docs/error-codes.md` | codes in one place | Exception class per code |
 | Configuration | `config.py` reads environment variables with defaults | Model path and secret are deployment data | Config files |
 | Logging | stdlib `logging` to stderr | stdout carries only the response (E06-S03) | Log files |
 | Output | `response.py` builds the dict, validates against the response schema, serializes canonically | NFR-005 gate, determinism | Serialize ad hoc |
@@ -35,9 +35,9 @@ flowchart LR
 ## Conventions
 | Area | Convention | Example |
 |---|---|---|
-| Naming | modules and functions `snake_case`, dataclasses `PascalCase`, error codes `SSA_*` constants | `load_request`, `Request`, `SSA_EMPTY_SCRIPT` |
+| Naming | modules and functions `snake_case`, dataclasses `PascalCase`, error codes `UPPER_SNAKE` constants without prefix (newer SRS style) | `load_request`, `Request`, `EMPTY_SCRIPT` |
 | Structure | `src/` layout, one module per responsibility, no sub-packages until a module exceeds ~300 lines | `src/ssa/request.py` |
-| Errors | raise `SsaError`; only `cli.py` turns it into a failed response and exit code | `raise SsaError(SSA_INVALID_JSON, "job_id too short", "/job_id")` |
+| Errors | raise `SsaError`; only `cli.py` turns it into a failed response and exit code | `raise SsaError(INVALID_JOB_ID, "job_id too short", "/job_id")` |
 | Exit codes | 0 succeeded, 2 rejected request, 1 failed job | - |
 | Data flow | dicts only at the edges (JSON in/out); dataclasses inside | `Request.text` |
 | Configuration | env vars `SSA_MODEL_PATH`, `SSA_MODEL_ID`, `SSA_SEED_SECRET` | - |
@@ -91,3 +91,4 @@ None yet.
 - R1: SRS-A is the normative contract (A-1, Q-1).
 - R1: CLI only, synchronous (A-2, Q-3).
 - R1: `options` lives inside `input` as in SRS-A §7.1.
+- R2: error codes follow the newer SRS `.md` §9 plus one code per validation case, documented in `docs/error-codes.md` (Q-1 answer).
