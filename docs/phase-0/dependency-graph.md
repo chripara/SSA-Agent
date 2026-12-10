@@ -46,12 +46,12 @@ graph LR
 ## Build order
 | Order | Story | Title | Depends on | Reason | Parallel-safe | Status |
 |---|---|---|---|---|---|---|
-| 1 | US-SSA-E02-S01 | JSON input contract | - | walking skeleton: CLI in, validated request, JSON error out | no | todo |
-| 2 | US-SSA-E05-S01 | Schema fields | E02-S01 | foundation: response shapes | no | todo |
-| 3 | US-SSA-E01-S03 | Local LLM only | - | foundation: model adapter | yes | todo |
-| 4 | US-SSA-E01-S01 | Scene list + prompts | E05-S01, E01-S03 | first end-to-end result | no | todo |
-| 5 | US-SSA-E06-S02 | Determinism | E01-S01 | risk: harness needed by all later stories | no | todo |
-| 6 | US-SSA-E01-S02 | English only | E02-S01 | value: input rule | yes | todo |
+| 1 | US-SSA-E02-S01 | JSON input contract | - | walking skeleton: CLI in, validated request, JSON error out | no | in-review |
+| 2 | US-SSA-E05-S01 | Schema fields | E02-S01 | foundation: response shapes | no | in-review |
+| 3 | US-SSA-E01-S03 | Local LLM only | - | foundation: model adapter | yes | in-review |
+| 4 | US-SSA-E01-S01 | Scene list + prompts | E05-S01, E01-S03 | first end-to-end result | no | in-review |
+| 5 | US-SSA-E06-S02 | Determinism | E01-S01 | risk: harness needed by all later stories | no | in-review |
+| 6 | US-SSA-E01-S02 | English only | E02-S01 | value: input rule | yes | in-review |
 | 7 | US-SSA-E03-S03 | No manual overrides | E02-S01 | constraint test | yes | todo |
 | 8 | US-SSA-E03-S01 | Variable scene count | E01-S01 | core | no | todo |
 | 9 | US-SSA-E03-S02 | Scenery-based boundaries | E03-S01 | core, risk | no | todo |
