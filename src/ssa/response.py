@@ -14,15 +14,10 @@ Tests:         tests/test_response.py::test_builds_valid_succeeded_response.
 Assumptions:   -
 <<< STORY-GUIDE
 
->>> STORY-GUIDE  US-SSA-E05-S01 - Schema fields
-Purpose:       complete the shape of every scene field in the response schema.
-Build:         refine schemas/response.schema.json (controlnet, lora, keyframes item shapes; required/optional).
-Contract:      -
-Pattern:       plain module functions (architecture.md).
-Collaborates:  schemas/response.schema.json
-Tests:         tests/test_response.py::test_contract_against_img_stub
-Assumptions:   Q-1, Q-12
-<<< STORY-GUIDE
+The response contract lives in schemas/response.schema.json (US-SSA-E05-S01): envelope from SRS-A
+§7.2, scene fields from the newer SRS §7, one JSON object per category for controlnet, lora and
+keyframes, ranges that img-engine's GenerateRequest accepts. Failed responses built here validate
+against it.
 """
 
 import json
