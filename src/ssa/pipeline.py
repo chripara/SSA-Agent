@@ -6,8 +6,8 @@ one local model call (ssa.segment.segment, US-SSA-E03-S01), which also returns l
 characters, actions and a prompt per scene. An empty prompt is replaced by location and actions,
 or else by the scene's own script passage; prompts are cut to 600 characters at a word. Every
 other scene field is filled by a fixed rule (US-SSA-E01-S01 thin slice):
-- duration_s: words of the passage / WORDS_PER_SECOND, at least MIN_SCENE_S (Q-13 defaults);
-  total_duration_s is the sum. US-SSA-E05-S02 replaces this.
+- duration_s and total_duration_s: ssa.durations (US-SSA-E05-S02): proportional to the words of
+  each scene's passage, floor 2 s, exact sum in milliseconds.
 - weight: 1.0 for every scene. US-SSA-E05-S03 replaces this.
 - seed: master seed (ssa.determinism.master_seed: request seed, or HMAC of job_id with
   SSA_SEED_SECRET) + scene index, modulo 2^32; the model call uses the master seed modulo 2^32.
@@ -27,6 +27,7 @@ import logging
 
 from ssa import determinism, errors
 from ssa.config import load_settings
+from ssa.durations import durations
 from ssa.errors import SsaError
 from ssa.llm import LocalModel
 from ssa.response import build_succeeded
@@ -36,8 +37,6 @@ from ssa.text import split_sentences
 logger = logging.getLogger(__name__)
 
 TEMPLATE_VERSION = "segment-v2"
-WORDS_PER_SECOND = 2.5
-MIN_SCENE_S = 2.0
 MAX_PROMPT_CHARS = 600
 SEED_SPACE = 2**32
 
@@ -66,8 +65,11 @@ def analyze(request, model=None) -> dict:
     _check_full_coverage(drafts, len(sentences))
     for draft in drafts:
         draft["prompt"] = _cut(draft["prompt"] or _fallback_prompt(draft), MAX_PROMPT_CHARS)
-    scenes = [_scene(index, draft, base_seed) for index, draft in enumerate(drafts)]
-    total = round(sum(scene["duration_s"] for scene in scenes), 3)
+    per_scene, total = durations([len(draft["source_text"].split()) for draft in drafts])
+    scenes = [
+        _scene(index, draft, base_seed, seconds)
+        for index, (draft, seconds) in enumerate(zip(drafts, per_scene, strict=True))
+    ]
     return build_succeeded(request, scenes, total)
 
 
@@ -86,13 +88,12 @@ def _check_full_coverage(drafts: list[dict], count: int) -> None:
     )
 
 
-def _scene(index: int, draft: dict, base_seed: int) -> dict:
-    words = len(draft["source_text"].split())
+def _scene(index: int, draft: dict, base_seed: int, seconds: float) -> dict:
     first = draft["actions"][0] if draft["actions"] else draft["prompt"]
     last = draft["actions"][-1] if draft["actions"] else draft["prompt"]
     return {
         "index": index,
-        "duration_s": round(max(MIN_SCENE_S, words / WORDS_PER_SECOND), 3),
+        "duration_s": seconds,
         "weight": 1.0,
         "location": draft["location"],
         "characters": draft["characters"],
