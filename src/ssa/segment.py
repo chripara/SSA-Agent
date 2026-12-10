@@ -16,11 +16,14 @@ inside the text -> MODEL_OUTPUT_INVALID.
 Scenery-based boundaries (US-SSA-E03-S02, SRS-A §8.1-8.3). After the starts are built:
   4. A slugline sentence (INT./EXT./I/E.) always starts a scene; if the model did not start one
      there, the scene gets the slugline as location ("KITCHEN - NIGHT, interior") and empty lists.
-  5. Every other boundary is kept only when, compared with the previous scene, the location label
-     differs (lowercase, punctuation removed, spaces collapsed), the character set differs (NFC,
-     case-folded, compared as sorted unique lists, §8.3), or the model marked the scene's
-     "change" as "action". Otherwise the scene is merged into the previous one: its sentences,
-     new characters and actions are appended; location and prompt stay those of the first.
+  5. Every other boundary is kept only when, compared with the previous scene: the location
+     differs (inside one slugline block the slugline decides, so the location is the same;
+     before the first slugline the labels are compared lowercase, without punctuation, spaces
+     collapsed); a new character appears (names NFC and case-folded, §8.3; a name the model
+     leaves out is not treated as an exit, because it cannot be told apart from an omission);
+     or the model marked the scene's "change" as "action". Otherwise the scene is merged into
+     the previous one: its sentences, new characters and actions are appended; location and
+     prompt stay those of the first.
   The model gives labels, not confidences, so the location threshold tau_loc of §8.2 is the exact
   comparison of normalized labels. The merge runs left to right, so the same answer always gives
   the same scenes.
@@ -129,6 +132,7 @@ def segment(sentences: list[str], model, seed: int) -> list[dict]:
             by_start[index] = _slugline_entry(heading)
     starts = sorted(by_start)
     ends = [nxt - 1 for nxt in starts[1:]] + [len(sentences) - 1]
+    blocks = _slugline_blocks(sentences)
     drafts: list[dict] = []
     for start, end in zip(starts, ends, strict=True):
         entry = by_start[start]
@@ -143,12 +147,14 @@ def segment(sentences: list[str], model, seed: int) -> list[dict]:
         if (
             drafts
             and not _SLUGLINE.match(sentences[start])
-            and not _changed(drafts[-1], draft, entry)
+            and not _changed(drafts[-1], draft, entry, blocks[start])
         ):
             _merge(drafts[-1], draft)
         else:
+            draft["block"] = blocks[start]
             drafts.append(draft)
     for draft in drafts:
+        del draft["block"]
         draft["source_text"] = " ".join(
             sentences[draft["first_sentence"] : draft["last_sentence"] + 1]
         )
@@ -166,12 +172,22 @@ def _slugline_entry(heading: re.Match) -> dict:
     }
 
 
-def _changed(previous: dict, current: dict, entry: dict) -> bool:
-    return (
-        entry["change"] == "action"
-        or _location_key(previous["location"]) != _location_key(current["location"])
-        or _cast_key(previous["characters"]) != _cast_key(current["characters"])
-    )
+def _changed(previous: dict, current: dict, entry: dict, block: int) -> bool:
+    if entry["change"] == "action":
+        return True
+    if block < 0 or previous["block"] != block:
+        if _location_key(previous["location"]) != _location_key(current["location"]):
+            return True
+    return bool(set(_cast_key(current["characters"])) - set(_cast_key(previous["characters"])))
+
+
+def _slugline_blocks(sentences: list[str]) -> list[int]:
+    blocks, current = [], -1
+    for index, sentence in enumerate(sentences):
+        if _SLUGLINE.match(sentence):
+            current = index
+        blocks.append(current)
+    return blocks
 
 
 def _merge(previous: dict, current: dict) -> None:

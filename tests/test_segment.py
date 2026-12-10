@@ -127,11 +127,29 @@ def test_location_change_keeps_the_boundary():
 
 
 def test_character_set_change_keeps_the_boundary():
-    """SRS-A §8.3: sets compared after NFC and case-folding."""
+    """SRS-A §8.3: names compared after NFC and case-folding; a new name starts a scene."""
     same = [entry(0, "office", ["Paul"]), entry(4, "office", ["PAUL"], change="none")]
     assert boundaries(same) == [0]
     grown = [entry(0, "office", ["Paul"]), entry(4, "office", ["Paul", "Irene"], change="none")]
     assert boundaries(grown) == [0, 4]
+
+
+def test_a_subset_of_the_cast_is_not_a_change():
+    """The model often lists only the active characters; leaving a name out is not an exit."""
+    subset = [
+        entry(0, "office", ["Paul", "Irene"]),
+        entry(4, "office", ["Irene"], change="characters"),
+    ]
+    assert boundaries(subset) == [0]
+
+
+def test_inside_one_slugline_block_the_slugline_decides_the_location():
+    sentences = ["INT. OFFICE - DAY", "Paul sorts letters.", "He hums.", "Irene waves."]
+    labels = [
+        entry(0, "office, day", ["Paul"]),
+        entry(2, "small office room", ["Paul"], change="location"),
+    ]
+    assert boundaries(labels, sentences) == [0]
 
 
 def test_action_change_named_by_the_model_keeps_the_boundary():
