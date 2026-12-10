@@ -212,4 +212,10 @@ def test_rejects_boundary_override_field(path):
 
 def test_only_documented_inputs_reach_the_analysis():
     """US-SSA-E03-S03 I2: the typed request carries only the documented fields."""
-    assert set(Request.__dataclass_fields__) == {"schema_version", "job_id", "text", "language", "seed"}
+    assert set(Request.__dataclass_fields__) == {
+        "schema_version",
+        "job_id",
+        "text",
+        "language",
+        "seed",
+    }
