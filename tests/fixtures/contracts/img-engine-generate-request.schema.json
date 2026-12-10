@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Generated from chripara/img-engine app/schemas/generate.py GenerateRequest.model_json_schema() at commit e4961fa (pydantic 2.14.4). Read-only copy for the SSA contract test (US-SSA-E05-S01); regenerate when img-engine changes its request.",
+  "$defs": {
+    "AspectRatio": {
+      "enum": [
+        "square",
+        "landscape",
+        "portrait",
+        "card_portrait",
+        "card_large"
+      ],
+      "title": "AspectRatio",
+      "type": "string"
+    },
+    "GuidanceInput": {
+      "properties": {
+        "images": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Images",
+          "type": "array"
+        },
+        "controls": {
+          "items": {
+            "$ref": "#/$defs/GuidanceSettings"
+          },
+          "title": "Controls",
+          "type": "array"
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength"
+        }
+      },
+      "required": [
+        "images",
+        "controls"
+      ],
+      "title": "GuidanceInput",
+      "type": "object"
+    },
+    "GuidanceSettings": {
+      "properties": {
+        "selector": {
+          "default": 0,
+          "title": "Selector",
+          "type": "integer"
+        },
+        "type": {
+          "$ref": "#/$defs/GuidanceType"
+        },
+        "strength": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Strength"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "GuidanceSettings",
+      "type": "object"
+    },
+    "GuidanceType": {
+      "enum": [
+        "canny",
+        "depth",
+        "pose",
+        "scribble"
+      ],
+      "title": "GuidanceType",
+      "type": "string"
+    },
+    "Profile": {
+      "enum": [
+        "character",
+        "product",
+        "scene_frame"
+      ],
+      "title": "Profile",
+      "type": "string"
+    },
+    "StylePreset": {
+      "enum": [
+        "fantasy",
+        "dark_fantasy",
+        "cartoonish_fantasy",
+        "cyberpunk",
+        "realism_cartoonish",
+        "scifi_fantasy",
+        "medieval_fantasy",
+        "anime_aesthetic"
+      ],
+      "title": "StylePreset",
+      "type": "string"
+    },
+    "UpscaleQuality": {
+      "enum": [
+        "none",
+        "enhanced",
+        "generative"
+      ],
+      "title": "UpscaleQuality",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "profile": {
+      "$ref": "#/$defs/Profile"
+    },
+    "num_images": {
+      "maximum": 10,
+      "minimum": 1,
+      "title": "Num Images",
+      "type": "integer"
+    },
+    "prompt": {
+      "maxLength": 600,
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+    },
+    "negative_prompt": {
+      "anyOf": [
+        {
+          "maxLength": 600,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Negative Prompt"
+    },
+    "subject": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Subject"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Environment"
+    },
+    "feeling": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Feeling"
+    },
+    "refine": {
+      "default": false,
+      "title": "Refine",
+      "type": "boolean"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "maximum": 4294967295,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seed"
+    },
+    "spread": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Spread"
+    },
+    "controls": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GuidanceInput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "aspect_ratio": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AspectRatio"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": "square"
+    },
+    "style_preset": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StylePreset"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "lora_strength": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lora Strength"
+    },
+    "upscale_quality": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UpscaleQuality"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": "none"
+    }
+  },
+  "required": [
+    "profile",
+    "num_images",
+    "prompt"
+  ],
+  "title": "GenerateRequest",
+  "type": "object"
+}
