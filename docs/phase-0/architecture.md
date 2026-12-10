@@ -74,7 +74,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/config.py` | config | env settings, loopback check | E01-S03, E06-S02 | yes | real |
 | `src/ssa/llm.py` | adapter | Ollama client, seeded JSON generation | E01-S03, E01-S01, E06-S02 | yes | real |
 | `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01, E03-S02, E02-S02 parts) |
-| `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | stub |
+| `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | real (E04-S01 part) |
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | stub |
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | real |
 | `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | stub |
@@ -107,3 +107,5 @@ None yet.
 - E02-S03: the pipeline checks full, ordered, single coverage of sentences before building a succeeded response; chunk boundaries and merge order (its I2) are delivered with chunking in E02-S02.
 - E02-S02: sentences are cut into fixed chunks of at most 1,500 words, one model call each with global sentence numbers; starts merged in text order so chunk edges create no scene; model context set to 8,192 tokens (`num_ctx`). Supported size is measured by E06-S01 (Q-6 default).
 - E05-S02: durations in integer milliseconds: total = words / 2.5 (at least 2 s per scene), shares by words with a 2 s floor, largest remainders, exact sum (Q-13 defaults).
+- E04-S01: prompts refined by fixed rules in `enrich.refine_prompt` after durations, no second model call (time budget of E06-S01); word limit by duration band, under 5 s 25 words, under 15 s 40, else 60, minimum 10 (Q-10 default).
+

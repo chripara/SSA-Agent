@@ -13,6 +13,7 @@ An offline Python command-line tool that turns a full English script, wrapped in
 - Segmentation: the script is split into sentences by a fixed rule, and every sentence belongs to exactly one scene; each scene reports its `source_span` ([US-SSA-E03-S01](stories/EPICS_AND_STORIES.md)). A new scene starts only on a change of place, people or kind of action, and always at a slugline ([US-SSA-E03-S02](stories/EPICS_AND_STORIES.md)).
 - Long scripts: the text is cut into fixed chunks of at most 1,500 words, one model call each, merged back in order; a 7,500-word fixture is tested ([US-SSA-E02-S02](stories/EPICS_AND_STORIES.md)).
 - Durations: each scene's time is proportional to its words (2.5 words per second, at least 2 s), and the durations add up exactly to the proposed total ([US-SSA-E05-S02](stories/EPICS_AND_STORIES.md)).
+- Prompts: every prompt is cleaned by fixed rules: no repeats, it names who, what and where, and its length grows with the scene's duration (up to 25, 40 or 60 words) ([US-SSA-E04-S01](stories/EPICS_AND_STORIES.md)).
 
 Next steps: see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
 
