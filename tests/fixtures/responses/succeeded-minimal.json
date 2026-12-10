@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "job_id": "job-0001",
+  "status": "succeeded",
+  "output": {
+    "total_duration_s": 9.5,
+    "scenes": [
+      {
+        "index": 0,
+        "duration_s": 4.0,
+        "weight": 0.6,
+        "location": "kitchen, night, interior",
+        "characters": ["Mara"],
+        "actions": ["pours coffee", "stares at the rain"],
+        "camera_cues": ["medium shot", "eye level", "slow push-in"],
+        "style_cues": ["cinematic", "low key lighting"],
+        "seed": 1844674407,
+        "controlnet": { "type": "depth", "strength": 0.6 },
+        "lora": { "name": null, "strength": 0.5 },
+        "keyframes": { "start": "Mara at the counter, kettle steaming", "end": "Mara at the window, cup in hand" },
+        "prompt": "A woman named Mara pours coffee in a dim kitchen at night, rain on the window behind her."
+      },
+      {
+        "index": 1,
+        "duration_s": 5.5,
+        "weight": 1.0,
+        "location": "street outside the house, night, exterior",
+        "characters": ["Mara", "Leo"],
+        "actions": ["Leo knocks on the door"],
+        "camera_cues": ["wide shot", "low angle", "static"],
+        "style_cues": ["cinematic"],
+        "seed": 4294967295,
+        "controlnet": { "type": null, "strength": null },
+        "lora": { "name": null, "strength": null },
+        "keyframes": { "start": "Leo walks up the wet steps", "end": "Leo knocks, porch light turns on" },
+        "prompt": "A man named Leo knocks on a front door on a rainy street at night, porch light glowing."
+      }
+    ]
+  }
+}
