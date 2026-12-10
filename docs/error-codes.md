@@ -61,5 +61,3 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 | Code | When | Client action |
 |---|---|---|
 | `CAMERA_CONTINUITY_FAILED` | the chosen camera cues use a value outside the vocabulary or break a continuity rule (shot jump or unasked angle change at the same location); a defect | report it with the `job_id` |
-
-Later stories add their codes here (style tags).
