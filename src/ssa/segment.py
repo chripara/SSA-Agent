@@ -1,23 +1,32 @@
 """
->>> STORY-GUIDE  US-SSA-E03-S01 - Variable scene count
-Purpose:       group sentences into contiguous scenes covering the whole text, no cap.
-Build:         segment(sentences, model, seed) -> list[SceneDraft].
-Contract:      SceneDraft(order, sentences, location, characters, actions); every sentence in exactly one scene.
-Pattern:       plain module functions (architecture.md).
-Collaborates:  text.py, llm.py
-Tests:         tests/test_segment.py
-Assumptions:   Q-8
-<<< STORY-GUIDE
+Segmentation: sentences -> contiguous scene drafts (US-SSA-E03-S01).
 
->>> STORY-GUIDE  US-SSA-E03-S02 - Scenery-based boundaries
-Purpose:       start a scene on location, character-set or action-context change (SRS-A §8.1-8.3).
-Build:         boundary rule with deterministic tie-break.
-Contract:      -
-Pattern:       plain module functions (architecture.md).
-Collaborates:  llm.py
-Tests:         tests/test_segment.py::test_golden_boundaries
-Assumptions:   Q-9
-<<< STORY-GUIDE
+The local model reads the numbered sentences once and proposes where scenes start
+("first_sentence") with the location, characters, actions and a prompt for each scene. The model
+never decides coverage; the code does:
+  1. Keep starts inside [0, n), sort them, keep the first entry for a repeated start.
+  2. The first kept start becomes 0, so the opening sentences always belong to a scene.
+  3. Scene k covers first_sentence_k .. first_sentence_(k+1) - 1; the last scene ends at n - 1.
+So every sentence is in exactly one scene, scenes are in text order, and there is no cap on their
+number. Drafts carry first_sentence, last_sentence, source_text (the sentences joined by spaces)
+and the cleaned model fields (strings trimmed, blank and repeated names dropped).
+Failures: no sentences -> SEGMENTATION_FAILED; answer not in SEGMENT_SCHEMA shape or no start
+inside the text -> MODEL_OUTPUT_INVALID.
+
+Scenery-based boundaries (US-SSA-E03-S02, SRS-A §8.1-8.3). After the starts are built:
+  4. A slugline sentence (INT./EXT./I/E.) always starts a scene; if the model did not start one
+     there, the scene gets the slugline as location ("KITCHEN - NIGHT, interior") and empty lists.
+  5. Every other boundary is kept only when, compared with the previous scene: the location
+     differs (inside one slugline block the slugline decides, so the location is the same;
+     before the first slugline the labels are compared lowercase, without punctuation, spaces
+     collapsed); a new character appears (names NFC and case-folded, §8.3; a name the model
+     leaves out is not treated as an exit, because it cannot be told apart from an omission);
+     or the model marked the scene's "change" as "action". Otherwise the scene is merged into
+     the previous one: its sentences, new characters and actions are appended; location and
+     prompt stay those of the first.
+  The model gives labels, not confidences, so the location threshold tau_loc of §8.2 is the exact
+  comparison of normalized labels. The merge runs left to right, so the same answer always gives
+  the same scenes.
 
 >>> STORY-GUIDE  US-SSA-E02-S02 - Long scripts supported
 Purpose:       deterministic internal chunking when the text exceeds the model context.
@@ -30,6 +39,170 @@ Assumptions:   Q-6
 <<< STORY-GUIDE
 """
 
+import re
+import unicodedata
 
-def segment(sentences, model, seed):
-    raise NotImplementedError("US-SSA-E03-S01")
+from jsonschema import Draft202012Validator
+
+from ssa import errors
+from ssa.errors import SsaError
+
+CHANGES = ["location", "characters", "action", "none"]
+_SLUGLINE = re.compile(r"^(INT\.?/EXT|EXT\.?/INT|I/E|INT|EXT)\.?\s+(.+)$")
+_TEXT = {"type": "string"}
+_TEXT_LIST = {"type": "array", "items": _TEXT}
+SEGMENT_SCHEMA = {
+    "type": "object",
+    "required": ["scenes"],
+    "properties": {
+        "scenes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": [
+                    "first_sentence",
+                    "change",
+                    "location",
+                    "characters",
+                    "actions",
+                    "prompt",
+                ],
+                "properties": {
+                    "first_sentence": {"type": "integer"},
+                    "change": {"enum": CHANGES},
+                    "location": _TEXT,
+                    "characters": _TEXT_LIST,
+                    "actions": _TEXT_LIST,
+                    "prompt": _TEXT,
+                },
+            },
+        }
+    },
+}
+_VALIDATOR = Draft202012Validator(SEGMENT_SCHEMA)
+
+PROMPT_TEMPLATE = """You split a film script into scenes for an image generator.
+The script is given as numbered sentences. Return JSON with a "scenes" array in script order.
+A new scene starts only when the place changes, when people enter or leave, or when the action
+changes in kind (for example from talking to fighting). Do not start a scene for every action.
+For each scene give:
+- "first_sentence": the number of the sentence where the scene starts
+- "change": what changed from the previous scene: "location", "characters", "action" or "none"
+- "location": place, time of day, interior or exterior, for example "kitchen, night, interior"
+- "characters": names of the people who appear (people only, no animals or objects)
+- "actions": short phrases, one per visible action
+- "prompt": one or two plain sentences that describe the image to draw
+Return only the JSON.
+
+SENTENCES:
+{sentences}
+"""
+
+
+def segment(sentences: list[str], model, seed: int) -> list[dict]:
+    """Group sentences into contiguous scene drafts with one model call.
+
+    Takes: sentences (list of str from text.split_sentences); model (object with
+    generate_json(prompt, seed, schema)); seed (int, decoding seed).
+    Returns: list of drafts {first_sentence, last_sentence, source_text, location, characters,
+    actions, prompt}, in text order, covering every sentence once.
+    Fails with: SsaError SEGMENTATION_FAILED (no sentences), MODEL_OUTPUT_INVALID (unusable answer).
+    """
+    if not sentences:
+        raise SsaError(errors.SEGMENTATION_FAILED, "the script has no sentences to segment")
+    numbered = "\n".join(f"[{i}] {sentence}" for i, sentence in enumerate(sentences))
+    answer = model.generate_json(PROMPT_TEMPLATE.format(sentences=numbered), seed, SEGMENT_SCHEMA)
+    if not isinstance(answer, dict) or list(_VALIDATOR.iter_errors(answer)):
+        raise SsaError(
+            errors.MODEL_OUTPUT_INVALID, "local model answer does not match the segmentation shape"
+        )
+    by_start: dict[int, dict] = {}
+    for entry in sorted(answer["scenes"], key=lambda e: e["first_sentence"]):
+        start = entry["first_sentence"]
+        if 0 <= start < len(sentences) and start not in by_start:
+            by_start[start] = entry
+    if not by_start:
+        raise SsaError(
+            errors.MODEL_OUTPUT_INVALID, "local model gave no scene start inside the text"
+        )
+    for index, sentence in enumerate(sentences):
+        heading = _SLUGLINE.match(sentence)
+        if heading and index not in by_start:
+            by_start[index] = _slugline_entry(heading)
+    starts = sorted(by_start)
+    ends = [nxt - 1 for nxt in starts[1:]] + [len(sentences) - 1]
+    blocks = _slugline_blocks(sentences)
+    drafts: list[dict] = []
+    for start, end in zip(starts, ends, strict=True):
+        entry = by_start[start]
+        draft = {
+            "first_sentence": 0 if not drafts else start,
+            "last_sentence": end,
+            "location": entry["location"].strip(),
+            "characters": list(dict.fromkeys(_clean(entry["characters"]))),
+            "actions": _clean(entry["actions"]),
+            "prompt": entry["prompt"].strip(),
+        }
+        if (
+            drafts
+            and not _SLUGLINE.match(sentences[start])
+            and not _changed(drafts[-1], draft, entry, blocks[start])
+        ):
+            _merge(drafts[-1], draft)
+        else:
+            draft["block"] = blocks[start]
+            drafts.append(draft)
+    for draft in drafts:
+        del draft["block"]
+        draft["source_text"] = " ".join(
+            sentences[draft["first_sentence"] : draft["last_sentence"] + 1]
+        )
+    return drafts
+
+
+def _slugline_entry(heading: re.Match) -> dict:
+    kind = "exterior" if heading.group(1).upper().startswith("EXT") else "interior"
+    return {
+        "change": "location",
+        "location": f"{heading.group(2).strip()}, {kind}",
+        "characters": [],
+        "actions": [],
+        "prompt": "",
+    }
+
+
+def _changed(previous: dict, current: dict, entry: dict, block: int) -> bool:
+    if entry["change"] == "action":
+        return True
+    if block < 0 or previous["block"] != block:
+        if _location_key(previous["location"]) != _location_key(current["location"]):
+            return True
+    return bool(set(_cast_key(current["characters"])) - set(_cast_key(previous["characters"])))
+
+
+def _slugline_blocks(sentences: list[str]) -> list[int]:
+    blocks, current = [], -1
+    for index, sentence in enumerate(sentences):
+        if _SLUGLINE.match(sentence):
+            current = index
+        blocks.append(current)
+    return blocks
+
+
+def _merge(previous: dict, current: dict) -> None:
+    previous["last_sentence"] = current["last_sentence"]
+    previous["characters"] = list(dict.fromkeys(previous["characters"] + current["characters"]))
+    previous["actions"] = previous["actions"] + current["actions"]
+
+
+def _location_key(label: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", label.casefold()).split())
+
+
+def _cast_key(names: list[str]) -> list[str]:
+    return sorted({unicodedata.normalize("NFC", name).casefold() for name in names})
+
+
+def _clean(items: list[str]) -> list[str]:
+    return [item.strip() for item in items if item.strip()]
