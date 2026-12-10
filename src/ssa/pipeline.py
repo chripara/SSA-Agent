@@ -18,21 +18,16 @@ The prompt template is versioned (TEMPLATE_VERSION, logged per run, SRS-A §9.5)
 whenever ssa.segment.PROMPT_TEMPLATE or SEGMENT_SCHEMA changes. The response is validated by ssa.response
 before it is returned.
 
->>> STORY-GUIDE  US-SSA-E02-S03 - Single full pass
-Purpose:       return succeeded only with the complete scene list; otherwise failed.
-Build:         status rule and check that every sentence is covered.
-Contract:      -
-Pattern:       plain module functions (architecture.md).
-Collaborates:  segment.py
-Tests:         tests/test_pipeline.py::test_no_partial_success
-Assumptions:   -
-<<< STORY-GUIDE
+Single full pass (US-SSA-E02-S03): one request returns the whole scene list. Before the response
+is built, the scenes must cover sentences 0..n-1 exactly once and in order (no gap, overlap or
+reordering); otherwise the run fails with SEGMENTATION_FAILED and no partial result is returned.
 """
 
 import logging
 
-from ssa import determinism
+from ssa import determinism, errors
 from ssa.config import load_settings
+from ssa.errors import SsaError
 from ssa.llm import LocalModel
 from ssa.response import build_succeeded
 from ssa.segment import segment
@@ -66,12 +61,29 @@ def analyze(request, model=None) -> dict:
     if model is None:
         model = LocalModel(load_settings())
     logger.info("analyze job_id=%s template_version=%s", request.job_id, TEMPLATE_VERSION)
-    drafts = segment(split_sentences(request.text), model, base_seed)
+    sentences = split_sentences(request.text)
+    drafts = segment(sentences, model, base_seed)
+    _check_full_coverage(drafts, len(sentences))
     for draft in drafts:
         draft["prompt"] = _cut(draft["prompt"] or _fallback_prompt(draft), MAX_PROMPT_CHARS)
     scenes = [_scene(index, draft, base_seed) for index, draft in enumerate(drafts)]
     total = round(sum(scene["duration_s"] for scene in scenes), 3)
     return build_succeeded(request, scenes, total)
+
+
+def _check_full_coverage(drafts: list[dict], count: int) -> None:
+    expected = 0
+    for draft in drafts:
+        if draft["first_sentence"] != expected or draft["last_sentence"] < expected:
+            break
+        expected = draft["last_sentence"] + 1
+    else:
+        if expected == count:
+            return
+    raise SsaError(
+        errors.SEGMENTATION_FAILED,
+        f"scenes do not cover sentences 0..{count - 1} exactly once; no partial result is returned",
+    )
 
 
 def _scene(index: int, draft: dict, base_seed: int) -> dict:
