@@ -17,7 +17,7 @@ Break full English scripts into scenes with structured JSON; local LLM only; det
 
 - **priority_weight:** 96 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** pipeline engineer,
 - **I want** structured scenes with prompts, styles, ControlNet/LoRA hints, seeds.
@@ -32,7 +32,7 @@ Break full English scripts into scenes with structured JSON; local LLM only; det
 
 - **priority_weight:** 95 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** pipeline engineer,
 - **I want** monolingual pipeline in v1.
@@ -65,7 +65,7 @@ JSON-wrapped full text; long scripts; no batch of separate files.
 
 - **priority_weight:** 91 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** integrator,
 - **I want** script embedded in JSON.
@@ -80,7 +80,7 @@ JSON-wrapped full text; long scripts; no batch of separate files.
 
 - **priority_weight:** 90 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** integrator,
 - **I want** multi-minute video scripts in one shot.
@@ -95,7 +95,7 @@ JSON-wrapped full text; long scripts; no batch of separate files.
 
 - **priority_weight:** 89 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** integrator,
 - **I want** no external batching of fragments required.
@@ -113,7 +113,7 @@ Scenery-based cuts; automatic; duration per scene.
 
 - **priority_weight:** 98 · **estimate:** 3–7 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** showrunner,
 - **I want** as many scenes as needed to cover text.
@@ -128,7 +128,7 @@ Scenery-based cuts; automatic; duration per scene.
 
 - **priority_weight:** 97 · **estimate:** 3–7 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** showrunner,
 - **I want** new segment on location/character/action context change.
@@ -143,7 +143,7 @@ Scenery-based cuts; automatic; duration per scene.
 
 - **priority_weight:** 96 · **estimate:** 3–7 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** showrunner,
 - **I want** fully automatic segmentation.
@@ -209,7 +209,7 @@ Rich scene objects + totals + weights.
 
 - **priority_weight:** 89 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** data engineer,
 - **I want** location, characters, actions, camera, style, seeds, CN/LoRA, keyframes.
@@ -272,7 +272,7 @@ Efficiency, full determinism, JSON modularity.
 
 - **priority_weight:** 76 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** QA lead,
 - **I want** bit-identical JSON for identical inputs.
