@@ -80,7 +80,7 @@ JSON-wrapped full text; long scripts; no batch of separate files.
 
 - **priority_weight:** 90 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** integrator,
 - **I want** multi-minute video scripts in one shot.

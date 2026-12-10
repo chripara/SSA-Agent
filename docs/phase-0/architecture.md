@@ -73,7 +73,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/language.py` | engine | English detection | E01-S02 | no | real |
 | `src/ssa/config.py` | config | env settings, loopback check | E01-S03, E06-S02 | yes | real |
 | `src/ssa/llm.py` | adapter | Ollama client, seeded JSON generation | E01-S03, E01-S01, E06-S02 | yes | real |
-| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01, E03-S02 parts) |
+| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01, E03-S02, E02-S02 parts) |
 | `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | stub |
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | stub |
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | stub |
@@ -82,6 +82,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | real |
 | `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | real (thin slice) |
 | `docs/error-codes.md` | document | error code table | E02-S01 (creates), all later codes | yes | real |
+| `tools/make_long_script.py` | tool | rebuilds the 7,500-word fixture | E02-S02 | no | real |
 | `tools/benchmark.py` | tool | timing and memory | E06-S01 | no | stub |
 | `tests/fixtures/scripts/ref-01.txt`, `ref-01.model-answer.json`, `requests/ref-01.json` | test fixture | reference script, fake model answer, request | E01-S01 | no | real |
 | `tests/fixtures/contracts/img-engine-generate-request.schema.json` | test fixture | img-engine request contract (generated, pinned commit) | E05-S01 | no | real |
@@ -104,3 +105,4 @@ None yet.
 - E03-S01: the model call moved from `pipeline.py` to `segment.py`; the model proposes scene starts on numbered sentences and code builds contiguous scenes, so coverage never depends on the model. Scenes carry an optional `source_span` (Q-8 answered with the recommended default).
 - E03-S02: boundaries kept only for location, character-set or model-named action changes; sluglines always start a scene and decide the location inside their block; a cast change needs a new name; otherwise merged left to right (revised after the PC golden run). tau_loc is exact comparison of normalized labels (the model gives no confidence). Golden test tolerance +/-1 sentence (Q-9 default).
 - E02-S03: the pipeline checks full, ordered, single coverage of sentences before building a succeeded response; chunk boundaries and merge order (its I2) are delivered with chunking in E02-S02.
+- E02-S02: sentences are cut into fixed chunks of at most 1,500 words, one model call each with global sentence numbers; starts merged in text order so chunk edges create no scene; model context set to 8,192 tokens (`num_ctx`). Supported size is measured by E06-S01 (Q-6 default).
