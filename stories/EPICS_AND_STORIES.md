@@ -272,7 +272,7 @@ Efficiency, full determinism, JSON modularity.
 
 - **priority_weight:** 76 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** QA lead,
 - **I want** bit-identical JSON for identical inputs.
