@@ -28,15 +28,12 @@ Scenery-based boundaries (US-SSA-E03-S02, SRS-A §8.1-8.3). After the starts are
   comparison of normalized labels. The merge runs left to right, so the same answer always gives
   the same scenes.
 
->>> STORY-GUIDE  US-SSA-E02-S02 - Long scripts supported
-Purpose:       deterministic internal chunking when the text exceeds the model context.
-Build:         chunk and merge with fixed boundaries.
-Contract:      -
-Pattern:       plain module functions (architecture.md).
-Collaborates:  llm.py
-Tests:         tests/test_long_scripts.py
-Assumptions:   Q-6
-<<< STORY-GUIDE
+Long scripts (US-SSA-E02-S02) and chunk rules (US-SSA-E02-S03 I2): chunk() cuts the sentences
+into consecutive chunks of at most MAX_CHUNK_WORDS words (greedy, in text order; a single longer
+sentence is a chunk of its own), so the boundaries depend only on the text. Each chunk is one
+model call with the sentences' global numbers. Sentences of a chunk before its first proposed
+start continue the previous chunk's last scene; all starts are then merged in text order by the
+rules above, so a chunk edge never creates a scene on its own. A failing chunk fails the whole run (no partial result).
 """
 
 import re
@@ -48,6 +45,7 @@ from ssa import errors
 from ssa.errors import SsaError
 
 CHANGES = ["location", "characters", "action", "none"]
+MAX_CHUNK_WORDS = 1500
 _SLUGLINE = re.compile(r"^(INT\.?/EXT|EXT\.?/INT|I/E|INT|EXT)\.?\s+(.+)$")
 _TEXT = {"type": "string"}
 _TEXT_LIST = {"type": "array", "items": _TEXT}
@@ -101,7 +99,7 @@ SENTENCES:
 
 
 def segment(sentences: list[str], model, seed: int) -> list[dict]:
-    """Group sentences into contiguous scene drafts with one model call.
+    """Group sentences into contiguous scene drafts with one model call per chunk.
 
     Takes: sentences (list of str from text.split_sentences); model (object with
     generate_json(prompt, seed, schema)); seed (int, decoding seed).
@@ -111,21 +109,29 @@ def segment(sentences: list[str], model, seed: int) -> list[dict]:
     """
     if not sentences:
         raise SsaError(errors.SEGMENTATION_FAILED, "the script has no sentences to segment")
-    numbered = "\n".join(f"[{i}] {sentence}" for i, sentence in enumerate(sentences))
-    answer = model.generate_json(PROMPT_TEMPLATE.format(sentences=numbered), seed, SEGMENT_SCHEMA)
-    if not isinstance(answer, dict) or list(_VALIDATOR.iter_errors(answer)):
-        raise SsaError(
-            errors.MODEL_OUTPUT_INVALID, "local model answer does not match the segmentation shape"
-        )
     by_start: dict[int, dict] = {}
-    for entry in sorted(answer["scenes"], key=lambda e: e["first_sentence"]):
-        start = entry["first_sentence"]
-        if 0 <= start < len(sentences) and start not in by_start:
-            by_start[start] = entry
-    if not by_start:
-        raise SsaError(
-            errors.MODEL_OUTPUT_INVALID, "local model gave no scene start inside the text"
+    for first, last in chunk(sentences):
+        numbered = "\n".join(f"[{i}] {sentences[i]}" for i in range(first, last + 1))
+        answer = model.generate_json(
+            PROMPT_TEMPLATE.format(sentences=numbered), seed, SEGMENT_SCHEMA
         )
+        if not isinstance(answer, dict) or list(_VALIDATOR.iter_errors(answer)):
+            raise SsaError(
+                errors.MODEL_OUTPUT_INVALID,
+                "local model answer does not match the segmentation shape",
+            )
+        chunk_starts: dict[int, dict] = {}
+        for entry in sorted(answer["scenes"], key=lambda e: e["first_sentence"]):
+            start = entry["first_sentence"]
+            if first <= start <= last and start not in chunk_starts:
+                chunk_starts[start] = entry
+        if not chunk_starts:
+            raise SsaError(
+                errors.MODEL_OUTPUT_INVALID, "local model gave no scene start inside the text"
+            )
+        if first == 0:
+            chunk_starts[0] = chunk_starts.pop(min(chunk_starts))
+        by_start.update(chunk_starts)
     for index, sentence in enumerate(sentences):
         heading = _SLUGLINE.match(sentence)
         if heading and index not in by_start:
@@ -159,6 +165,21 @@ def segment(sentences: list[str], model, seed: int) -> list[dict]:
             sentences[draft["first_sentence"] : draft["last_sentence"] + 1]
         )
     return drafts
+
+
+def chunk(sentences: list[str]) -> list[tuple[int, int]]:
+    """Return (first, last) sentence numbers of consecutive chunks of at most MAX_CHUNK_WORDS words."""
+    chunks: list[tuple[int, int]] = []
+    first, words = 0, 0
+    for index, sentence in enumerate(sentences):
+        count = len(sentence.split())
+        if index > first and words + count > MAX_CHUNK_WORDS:
+            chunks.append((first, index - 1))
+            first, words = index, 0
+        words += count
+    if sentences:
+        chunks.append((first, len(sentences) - 1))
+    return chunks
 
 
 def _slugline_entry(heading: re.Match) -> dict:

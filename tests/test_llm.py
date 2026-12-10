@@ -56,6 +56,7 @@ def test_sends_deterministic_request_and_parses_json(server):
     assert body["format"] == "json"
     assert body["options"]["temperature"] == 0
     assert body["options"]["seed"] == 42
+    assert body["options"]["num_ctx"] == llm.CONTEXT_TOKENS
 
 
 def test_passes_a_json_schema_as_format(server):

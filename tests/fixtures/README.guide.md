@@ -6,6 +6,4 @@ scripts/ref-01.txt: reference script written for this project (three places); re
 
 scripts/annotated/: five short scripts (location, characters, action, no-change, mixed) with expected scene starts in expected.json, tolerance +/-1 sentence (US-SSA-E03-S02).
 
->>> STORY-GUIDE  later stories
-Purpose:       scripts/long-7500.txt (E02-S02).
-<<< STORY-GUIDE
+scripts/long-7500.txt: deterministic 7,536-word English script (64 scenes with sluglines), rebuilt by tools/make_long_script.py (US-SSA-E02-S02).
