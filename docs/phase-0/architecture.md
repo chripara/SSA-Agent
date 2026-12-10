@@ -64,7 +64,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 |---|---|---|---|---|---|
 | `pyproject.toml` | setup | package, pinned versions, pytest and ruff config | all | yes | real |
 | `src/ssa/__init__.py` | package | version string | all | yes | real |
-| `src/ssa/cli.py` | entry | `ssa analyze <file>`; prints response; exit codes | E02-S01, E01-S01, E06-S03 | yes | real (E02-S01, E01-S01 parts) |
+| `src/ssa/cli.py` | entry | `ssa analyze <file>`; prints response; exit codes | E02-S01, E01-S01, E06-S03 | yes | real |
 | `src/ssa/errors.py` | errors | `SsaError`, error codes (table in `docs/error-codes.md`) | E02-S01 (creates), all | yes | real |
 | `src/ssa/request.py` | service | parse, validate, normalize -> `Request` | E02-S01, E01-S02 | no | real (E02-S01 part) |
 | `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | real |
@@ -111,6 +111,8 @@ None yet.
 - E04-S02: `camera_cues` is an array of three values (shot size, angle, movement) from `vocab.py`, chosen by fixed rules without a model call; a location change counts as a cut, otherwise shot size moves one step and the angle is kept unless a cue word asks (Q-1/Q-18: array).
 - E04-S03: style tags derived by cue words from `vocab.py`; request field `input.options.style_tags` (<= 20 unique lowercase tags), merged into every scene and always kept; the final list is sorted by code point (SRS-A UC-04), so 'user tags first' (Q-11 default) is read as precedence, not position; invalid tags get `INVALID_STYLE_TAGS`.
 - E05-S03: weight = words x (1 + characters + actions), divided by the script's largest score, 4 decimals, floor 0.0001; schema range (0,1] (Q-14 default).
+- E06-S03: the CLI owns the streams: logging to stderr, `redirect_stdout(stderr)` around loading and analysis, argument errors as failed responses; `--help` is the only non-JSON output (not an analysis call). Contract tests for both schemas are `tests/test_request.py` and `tests/test_response.py` (its I3).
+
 
 
 

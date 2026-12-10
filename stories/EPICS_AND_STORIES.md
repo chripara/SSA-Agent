@@ -287,7 +287,7 @@ Efficiency, full determinism, JSON modularity.
 
 - **priority_weight:** 75 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** QA lead,
 - **I want** no side channels.
