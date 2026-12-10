@@ -3,7 +3,7 @@
 Purpose:       one exception type and the error codes (newer SRS §9 style, one code per validation case), so every module reports failures the same way.
 Build:         SsaError(code, message, pointer); one constant per validation case (invalid JSON, missing field, unknown field,
                schema_version, request_type, job_id, empty script, language, other type errors) and docs/error-codes.md with the table.
-Contract:      SsaError.code: str (an SSA_* constant); .message: str (human-readable); .pointer: str | None (JSON Pointer of the field, e.g. "/job_id").
+Contract:      SsaError.code: str (a code constant from this module); .message: str (human-readable); .pointer: str | None (JSON Pointer of the field, e.g. "/job_id").
 Pattern:       single exception type with a code; no class per code (architecture.md, Errors).
 Collaborates:  raised by request.py; turned into a failed response by cli.py via response.py.
 Tests:         tests/test_request.py (asserts codes).

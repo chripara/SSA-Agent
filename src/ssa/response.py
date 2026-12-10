@@ -13,7 +13,7 @@ Assumptions:   A-8.
 >>> STORY-GUIDE  US-SSA-E01-S01 - Scene list + prompts
 Purpose:       build the succeeded response and validate it against the response schema before it is emitted (NFR-005).
 Build:         build_succeeded(request, scenes, total) -> dict.
-Contract:      validates against schemas/response.schema.json; raises SsaError(SSA_SEGMENTATION_FAILED) if invalid.
+Contract:      validates against schemas/response.schema.json; raises SsaError(SCHEMA_VALIDATION_FAILED) if invalid.
 Pattern:       plain module functions (architecture.md).
 Collaborates:  schemas/response.schema.json, determinism.py; called by pipeline.py.
 Tests:         tests/test_response.py::test_builds_valid_succeeded_response.

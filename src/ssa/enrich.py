@@ -12,7 +12,7 @@ Assumptions:   Q-10
 >>> STORY-GUIDE  US-SSA-E04-S02 - Camera direction
 Purpose:       choose shot type and angle with continuity.
 Build:         choose_camera(scenes) -> list[str].
-Contract:      vocabulary from vocab.py; priority order documented; SSA_CAMERA_CONTINUITY_FAILED.
+Contract:      vocabulary from vocab.py; priority order documented; CAMERA_CONTINUITY_FAILED.
 Pattern:       plain module functions (architecture.md).
 Collaborates:  vocab.py
 Tests:         tests/test_enrich.py

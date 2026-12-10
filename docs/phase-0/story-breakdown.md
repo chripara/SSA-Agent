@@ -71,7 +71,7 @@ Restatement (I2, the part with most readings):
 ### US-SSA-E04-S02 Camera direction
 | Understanding | Criteria | Work pieces -> files | Assumptions | Gaps |
 |---|---|---|---|---|
-| Each scene names shot type and angle; consecutive scenes do not contradict without a cut. | C1 Camera cues non-empty strings. I1 Fixed vocabulary. I2 Continuity rule table. I3 Priority order documented and tested. I4 `SSA_CAMERA_CONTINUITY_FAILED`. | `enrich.py` (`choose_camera`), vocabulary -> `vocab.py` | SRS-A: `camera_cues` is a string; newer SRS: array (Q-1) | none |
+| Each scene names shot type and angle; consecutive scenes do not contradict without a cut. | C1 Camera cues non-empty strings. I1 Fixed vocabulary. I2 Continuity rule table. I3 Priority order documented and tested. I4 `CAMERA_CONTINUITY_FAILED`. | `enrich.py` (`choose_camera`), vocabulary -> `vocab.py` | SRS-A: `camera_cues` is a string; newer SRS: array (Q-1) | none |
 
 ### US-SSA-E04-S03 Style tags per scene
 | Understanding | Criteria | Work pieces -> files | Assumptions | Gaps |
@@ -88,7 +88,7 @@ Restatement (I2, the part with most readings):
 ### US-SSA-E05-S02 Durations
 | Understanding | Criteria | Work pieces -> files | Assumptions | Gaps |
 |---|---|---|---|---|
-| Each scene gets a positive duration proportional to its text; the sum equals the proposed total. | C1 Sum consistency. I1 Each > 0 and >= D_MIN. I2 Sum within ε = 1e-6. I3 Proportional to token count (§8.4). I4 `SSA_DURATION_RECONCILE_FAILED`. | `durations.py` | Words-per-second rate and D_MIN are constants (Q-13) | none |
+| Each scene gets a positive duration proportional to its text; the sum equals the proposed total. | C1 Sum consistency. I1 Each > 0 and >= D_MIN. I2 Sum within ε = 1e-6. I3 Proportional to token count (§8.4). I4 `DURATION_RECONCILE_FAILED`. | `durations.py` | Words-per-second rate and D_MIN are constants (Q-13) | none |
 
 ### US-SSA-E05-S03 Priority weights
 | Understanding | Criteria | Work pieces -> files | Assumptions | Gaps |
@@ -105,7 +105,7 @@ Restatement (I2, the part with most readings):
 ### US-SSA-E06-S02 Determinism
 | Understanding | Criteria | Work pieces -> files | Assumptions | Gaps |
 |---|---|---|---|---|
-| Same request, model, template and machine give byte-identical JSON. | C1 Hash tests. I1 SHA-256 of canonical output identical over 10 runs. I2 Canonical JSON defined. I3 Golden hash test. I4 `SSA_DETERMINISM_CONFIG_INVALID`. | seed derivation + canonical JSON -> `determinism.py`; tests -> `tests/test_determinism.py` | Same machine only (Q-16) | Seed derivation needs an application secret (§9.1, Q-17). |
+| Same request, model, template and machine give byte-identical JSON. | C1 Hash tests. I1 SHA-256 of canonical output identical over 10 runs. I2 Canonical JSON defined. I3 Golden hash test. I4 `DETERMINISM_CONFIG_INVALID`. | seed derivation + canonical JSON -> `determinism.py`; tests -> `tests/test_determinism.py` | Same machine only (Q-16) | Seed derivation needs an application secret (§9.1, Q-17). |
 
 ### US-SSA-E06-S03 JSON-only I/O
 | Understanding | Criteria | Work pieces -> files | Assumptions | Gaps |
