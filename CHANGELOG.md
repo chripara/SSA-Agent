@@ -5,6 +5,7 @@ All notable changes are listed here (Keep a Changelog style).
 ## Unreleased
 
 ### Added
+- US-SSA-E03-S02: scenery-based boundaries (location, character set, action change; sluglines always start a scene; no split without a change); five annotated scripts and an opt-in golden test. Release note: tau_loc = exact match of normalized location labels; prompt template `segment-v2`.
 - US-SSA-E03-S01: fixed sentence splitter; the model proposes scene starts and the code builds contiguous scenes, so every sentence is in exactly one scene with no cap; scenes report `source_span`; `SEGMENTATION_FAILED` for text without sentences.
 - US-SSA-E03-S03: no request field can set scene boundaries; unknown fields are now refused at every level of the request (`UNKNOWN_FIELD`).
 - US-SSA-E01-S02: non-English script text is rejected with `NON_ENGLISH_TEXT` (offline rule: script share and function words); English with foreign names or a short quote passes.

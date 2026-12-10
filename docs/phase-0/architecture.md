@@ -73,7 +73,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/language.py` | engine | English detection | E01-S02 | no | real |
 | `src/ssa/config.py` | config | env settings, loopback check | E01-S03, E06-S02 | yes | real |
 | `src/ssa/llm.py` | adapter | Ollama client, seeded JSON generation | E01-S03, E01-S01, E06-S02 | yes | real |
-| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01 part) |
+| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01, E03-S02 parts) |
 | `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | stub |
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | stub |
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | stub |
@@ -102,3 +102,4 @@ None yet.
 - E01-S02: detected non-English text gets its own code `NON_ENGLISH_TEXT` (owner rule: one code per case); offline rule on script share and function words, no dependency (Q-7 answered).
 - E03-S03: every object of the request schema forbids unknown fields (`script_document`, `options` and `determinism` were open before), so no field can set scene boundaries.
 - E03-S01: the model call moved from `pipeline.py` to `segment.py`; the model proposes scene starts on numbered sentences and code builds contiguous scenes, so coverage never depends on the model. Scenes carry an optional `source_span` (Q-8 answered with the recommended default).
+- E03-S02: boundaries kept only for location, character-set or model-named action changes; sluglines always start a scene; otherwise merged left to right. tau_loc is exact comparison of normalized labels (the model gives no confidence). Golden test tolerance +/-1 sentence (Q-9 default).

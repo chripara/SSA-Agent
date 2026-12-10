@@ -128,7 +128,7 @@ Scenery-based cuts; automatic; duration per scene.
 
 - **priority_weight:** 97 · **estimate:** 3–7 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** showrunner,
 - **I want** new segment on location/character/action context change.
