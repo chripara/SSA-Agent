@@ -1,18 +1,156 @@
-"""
->>> STORY-GUIDE  US-SSA-E01-S01, US-SSA-E02-S03 - test stubs
+"""Tests for the analysis pipeline (US-SSA-E01-S01 thin slice) with a fake local model.
+
+>>> STORY-GUIDE  US-SSA-E02-S03 - test stubs
 Purpose:       one stub per criterion; the implementing story replaces the skip with the real test.
-Tests:         test_reference_script_has_filled_scenes, test_no_partial_success
+Tests:         test_no_partial_success
 <<< STORY-GUIDE
 """
 
+import copy
+import json
+import os
+from pathlib import Path
+
 import pytest
+from jsonschema import Draft202012Validator
+
+from ssa import errors, pipeline
+from ssa.errors import SsaError
+from ssa.request import load_request
+
+FIXTURES = Path(__file__).parent / "fixtures"
+SCHEMA = json.loads(
+    (Path(pipeline.__file__).parent / "schemas" / "response.schema.json").read_text(
+        encoding="utf-8"
+    )
+)
+ANSWER = json.loads((FIXTURES / "scripts" / "ref-01.model-answer.json").read_text(encoding="utf-8"))
+REQUIRED = SCHEMA["$defs"]["scene"]["required"]
 
 
-@pytest.mark.skip(reason="US-SSA-E01-S01 not implemented")
+class FakeModel:
+    def __init__(self, answer):
+        self.answer = answer
+        self.calls = []
+
+    def generate_json(self, prompt, seed, schema=None):
+        self.calls.append((prompt, seed, schema))
+        return copy.deepcopy(self.answer)
+
+
+def ref01():
+    return load_request(FIXTURES / "requests" / "ref-01.json")
+
+
 def test_reference_script_has_filled_scenes():
-    """US-SSA-E01-S01 I2."""
+    """US-SSA-E01-S01 C1, I1, I2: ref-01 gives a schema-valid response, >= 1 scene, every field filled."""
+    response = pipeline.analyze(ref01(), model=FakeModel(ANSWER))
+    assert list(Draft202012Validator(SCHEMA).iter_errors(response)) == []
+    assert response["status"] == "succeeded"
+    assert response["job_id"] == "ref-01-run"
+    scenes = response["output"]["scenes"]
+    assert len(scenes) == 3
+    for i, scene in enumerate(scenes):
+        assert set(REQUIRED) <= set(scene)
+        assert scene["index"] == i
+        assert scene["location"] and scene["prompt"] and scene["actions"] and scene["characters"]
+        assert scene["keyframes"]["start"] and scene["keyframes"]["end"]
+
+
+def test_controlnet_and_lora_hints_are_present():
+    """US-SSA-E01-S01 I3: ControlNet and LoRA hints are present, empty in the thin slice."""
+    scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]
+    for scene in scenes:
+        assert scene["controlnet"] == {"type": None, "strength": None}
+        assert scene["lora"] == {"name": None, "strength": None}
+
+
+def test_cleans_model_answer():
+    scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]
+    assert scenes[1]["characters"] == ["Nadia", "Tomas"]
+    assert scenes[2]["characters"] == ["Tomas", "Nadia"]
+    assert (
+        scenes[2]["prompt"]
+        == "open sea, noon, exterior: Tomas hauls the net; Nadia steers in the rain"
+    )
+
+
+def test_long_prompt_is_cut_at_a_word_boundary():
+    answer = copy.deepcopy(ANSWER)
+    answer["scenes"][0]["prompt"] = "wave " * 200
+    prompt = pipeline.analyze(ref01(), model=FakeModel(answer))["output"]["scenes"][0]["prompt"]
+    assert 0 < len(prompt) <= 600 and prompt.endswith("wave")
+
+
+def test_durations_follow_text_length_and_sum_to_total():
+    output = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]
+    durations = [s["duration_s"] for s in output["scenes"]]
+    assert all(d >= pipeline.MIN_SCENE_S for d in durations)
+    assert durations[0] > durations[2]
+    assert output["total_duration_s"] == pytest.approx(sum(durations), abs=1e-9)
+
+
+def test_seeds_come_from_the_request_seed():
+    model = FakeModel(ANSWER)
+    scenes = pipeline.analyze(ref01(), model=model)["output"]["scenes"]
+    assert model.calls[0][1] == 20261210
+    assert [s["seed"] for s in scenes] == [20261210, 20261211, 20261212]
+
+
+def test_seed_without_request_seed_is_stable_and_in_range(tmp_path):
+    data = json.loads((FIXTURES / "requests" / "ref-01.json").read_text(encoding="utf-8"))
+    del data["input"]["options"]["determinism"]
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    first = pipeline.analyze(load_request(path), model=FakeModel(ANSWER))
+    second = pipeline.analyze(load_request(path), model=FakeModel(ANSWER))
+    assert first == second
+    assert all(0 <= s["seed"] <= 4294967295 for s in first["output"]["scenes"])
+
+
+def test_asks_the_model_with_the_script_and_a_schema():
+    model = FakeModel(ANSWER)
+    pipeline.analyze(ref01(), model=model)
+    prompt, _, schema = model.calls[0]
+    assert "INT. BOAT CABIN - MORNING" in prompt
+    assert schema == pipeline.DRAFT_SCHEMA
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [{"scenes": []}, {"scenes": [{"location": "x"}]}, ["not", "an", "object"], {"other": 1}],
+)
+def test_unusable_model_answer_is_reported(answer):
+    with pytest.raises(SsaError) as info:
+        pipeline.analyze(ref01(), model=FakeModel(answer))
+    assert info.value.code == errors.MODEL_OUTPUT_INVALID
+
+
+def test_scene_with_no_content_is_reported():
+    answer = {
+        "scenes": [
+            {"location": " ", "characters": [], "actions": [], "prompt": " ", "source_text": ""}
+        ]
+    }
+    with pytest.raises(SsaError) as info:
+        pipeline.analyze(ref01(), model=FakeModel(answer))
+    assert info.value.code == errors.MODEL_OUTPUT_INVALID
 
 
 @pytest.mark.skip(reason="US-SSA-E02-S03 not implemented")
 def test_no_partial_success():
     """US-SSA-E02-S03 I3."""
+
+
+@pytest.mark.ollama
+def test_real_model_on_reference_script():
+    """Opt-in (pytest -m ollama): ref-01 through the real local model gives a schema-valid response.
+
+    Same-output-twice is not checked here: the first answer after a cold model load can differ
+    (seen on the PC); determinism belongs to US-SSA-E06-S02 (Q-16).
+    """
+    if "SSA_MODEL_ID" not in os.environ:
+        pytest.fail("set SSA_MODEL_ID to an installed Ollama model to run the ollama tests")
+    response = pipeline.analyze(ref01())
+    assert list(Draft202012Validator(SCHEMA).iter_errors(response)) == []
+    assert len(response["output"]["scenes"]) >= 1
