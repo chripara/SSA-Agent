@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "job_id": "job-0001",
+  "request_type": "analyze_script",
+  "input": {
+    "script_document": {
+      "text": "INT. KITCHEN - NIGHT\nMara pours coffee and stares at the rain.\n"
+    },
+    "options": {
+      "language": "en",
+      "determinism": { "seed": 42 }
+    }
+  }
+}

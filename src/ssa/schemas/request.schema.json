@@ -1,1 +1,40 @@
-{}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/semantic-scene-analyzer.request.v1.json",
+  "title": "Semantic Scene Analyzer request",
+  "description": "Request contract of SRS-A §7.1 with the field rules of §7.3 (job_id charset). US-SSA-E02-S01. Error codes per violation: docs/error-codes.md. Whitespace-only text is rejected in code (request.py), because JSON Schema cannot trim Unicode whitespace.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "job_id", "request_type", "input"],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^1\\.0\\.\\d+$" },
+    "job_id": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[A-Za-z0-9_-]+$" },
+    "request_type": { "const": "analyze_script" },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["script_document"],
+      "properties": {
+        "script_document": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "type": "string", "minLength": 1 }
+          }
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "determinism": {
+              "type": "object",
+              "properties": {
+                "seed": { "type": "integer" }
+              }
+            },
+            "language": { "type": "string", "enum": ["en"] }
+          }
+        }
+      }
+    }
+  }
+}
