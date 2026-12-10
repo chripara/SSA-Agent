@@ -1,0 +1,58 @@
+# Semantic Scene Analyzer (SSA)
+
+## What it is
+An offline Python command-line tool that turns a full English script, wrapped in JSON, into an ordered and validated list of scenes with prompts, camera cues, style tags, durations, weights and seeds. It is the first engine in the visual pipeline (before PRE, IMG and VGEN).
+
+## What it does now
+Nothing implemented yet; see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
+
+## What it will do
+- Inputs: one JSON request with the whole script (SRS-A §7.1).
+- Segmentation: a new scene on location, character or action change; every sentence covered.
+- Scenes: clear prompts, camera continuity, style tags, ControlNet/LoRA hints, keyframes.
+- Output: per-scene and total duration, priority weights, seeds; byte-identical for identical input.
+Details and status: [`docs/phase-0/overview.md`](docs/phase-0/overview.md).
+
+## Architecture in brief
+`cli.py` -> `request.py` (validate, normalize) -> `pipeline.py` -> `segment.py` + `llm.py` -> `enrich.py` -> `durations.py` / `weights.py` / `determinism.py` -> `response.py`. See [`docs/phase-0/architecture.md`](docs/phase-0/architecture.md) and [`docs/phase-0/data-model.md`](docs/phase-0/data-model.md).
+
+## Getting started
+Requirements: Python 3.11 (Windows or Linux), no network at runtime. A local GGUF model is needed from US-SSA-E01-S03 on (see [`docs/phase-0/environment.md`](docs/phase-0/environment.md)).
+
+Windows (PowerShell):
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest
+ruff check .
+ssa analyze path\to\request.json
+```
+Linux:
+```bash
+python3.11 -m venv .venv
+. .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+ruff check .
+ssa analyze path/to/request.json
+```
+Database migrations: none (no database).
+
+## Project layout
+```
+src/ssa/            package (one module per responsibility)
+src/ssa/schemas/    request and response JSON Schemas
+tests/              pytest suite mirroring src/ssa, fixtures in tests/fixtures/
+tools/              benchmark script
+stories/            epics and stories (source of the work)
+docs/phase-0/       plan: overview, architecture, data model, questions ...
+docs/run-log/       run logs per phase and story
+docs/sources/       requirement sources (SRS, review)
+```
+
+## For agents and contributors
+- Plan: `docs/phase-0/`; stories: `stories/EPICS_AND_STORIES.md` (status per story).
+- Conventions: `docs/phase-0/architecture.md` (Conventions table). Comments: guide blocks (`STORY-GUIDE`) become summary headers when a story implements a file.
+- Rules: tests alongside code, one story per branch and pull request, never push to `main`.
+- Open questions: `docs/phase-0/assumptions-and-questions.md`.
