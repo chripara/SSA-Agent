@@ -209,7 +209,7 @@ Rich scene objects + totals + weights.
 
 - **priority_weight:** 89 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** data engineer,
 - **I want** location, characters, actions, camera, style, seeds, CN/LoRA, keyframes.
