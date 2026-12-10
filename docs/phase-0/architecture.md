@@ -73,20 +73,21 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/language.py` | engine | English detection | E01-S02 | no | real |
 | `src/ssa/config.py` | config | env settings, loopback check | E01-S03, E06-S02 | yes | real |
 | `src/ssa/llm.py` | adapter | Ollama client, seeded JSON generation | E01-S03, E01-S01, E06-S02 | yes | real |
-| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01, E03-S02, E02-S02 parts) |
+| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real |
 | `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | real |
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | real |
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | real |
 | `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | real |
 | `src/ssa/determinism.py` | helper | seed derivation, canonical JSON, output hash | E06-S02, E01-S01 | yes | real |
 | `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | real |
-| `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | real (thin slice) |
+| `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03, E04, E05-S02, E05-S03 | no | real |
 | `docs/error-codes.md` | document | error code table | E02-S01 (creates), all later codes | yes | real |
 | `tools/make_long_script.py` | tool | rebuilds the 7,500-word fixture | E02-S02 | no | real |
-| `tools/benchmark.py` | tool | timing and memory | E06-S01 | no | stub |
+| `tools/benchmark.py` | tool | timing and memory | E06-S01 | no | real |
+| `docs/benchmarks.md` | document | benchmark method, limits, results per release | E06-S01 | no | real |
 | `tests/fixtures/scripts/ref-01.txt`, `ref-01.model-answer.json`, `requests/ref-01.json` | test fixture | reference script, fake model answer, request | E01-S01 | no | real |
 | `tests/fixtures/contracts/img-engine-generate-request.schema.json` | test fixture | img-engine request contract (generated, pinned commit) | E05-S01 | no | real |
-| `tests/test_*.py` | tests | one stub per criterion | per module | - | stub |
+| `tests/test_*.py` | tests | one test per criterion (opt-in `ollama` tests need the local model) | per module | - | real |
 
 ## Deliberate duplications
 None yet.
@@ -112,6 +113,8 @@ None yet.
 - E04-S03: style tags derived by cue words from `vocab.py`; request field `input.options.style_tags` (<= 20 unique lowercase tags), merged into every scene and always kept; the final list is sorted by code point (SRS-A UC-04), so 'user tags first' (Q-11 default) is read as precedence, not position; invalid tags get `INVALID_STYLE_TAGS`.
 - E05-S03: weight = words x (1 + characters + actions), divided by the script's largest score, 4 decimals, floor 0.0001; schema range (0,1] (Q-14 default).
 - E06-S03: the CLI owns the streams: logging to stderr, `redirect_stdout(stderr)` around loading and analysis, argument errors as failed responses; `--help` is the only non-JSON output (not an analysis call). Contract tests for both schemas are `tests/test_request.py` and `tests/test_response.py` (its I3).
+- E06-S01: benchmark in a child process (`python -m ssa`), memory = analyzer peak plus the model size reported by Ollama `/api/ps`; 16 GB read as 16,000 MB; first row measured on the reference PC (Q-15 defaults until measured).
+
 
 
 
