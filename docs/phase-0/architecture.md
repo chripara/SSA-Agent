@@ -67,13 +67,13 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/cli.py` | entry | `ssa analyze <file>`; prints response; exit codes | E02-S01, E01-S01, E06-S03 | yes | real (E02-S01, E01-S01 parts) |
 | `src/ssa/errors.py` | errors | `SsaError`, error codes (table in `docs/error-codes.md`) | E02-S01 (creates), all | yes | real |
 | `src/ssa/request.py` | service | parse, validate, normalize -> `Request` | E02-S01, E01-S02 | no | real (E02-S01 part) |
-| `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | real (`normalize_text`) |
+| `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | real |
 | `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03 | yes | real |
 | `src/ssa/schemas/response.schema.json` | schema | envelope SRS-A §7.2, scene fields newer SRS §7 | E05-S01, E01-S01 | yes | real |
 | `src/ssa/language.py` | engine | English detection | E01-S02 | no | real |
 | `src/ssa/config.py` | config | env settings, loopback check | E01-S03, E06-S02 | yes | real |
 | `src/ssa/llm.py` | adapter | Ollama client, seeded JSON generation | E01-S03, E01-S01, E06-S02 | yes | real |
-| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | stub |
+| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01 part) |
 | `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | stub |
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | stub |
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | stub |
@@ -101,3 +101,4 @@ None yet.
 - E06-S02: guarantee is same machine, model digest, Ollama version, template version and settings; canonical JSON in `determinism.py`; master seed from the request or HMAC-SHA256(`SSA_SEED_SECRET`, job_id); one warm-up call per model instance (Q-16, Q-17 answered).
 - E01-S02: detected non-English text gets its own code `NON_ENGLISH_TEXT` (owner rule: one code per case); offline rule on script share and function words, no dependency (Q-7 answered).
 - E03-S03: every object of the request schema forbids unknown fields (`script_document`, `options` and `determinism` were open before), so no field can set scene boundaries.
+- E03-S01: the model call moved from `pipeline.py` to `segment.py`; the model proposes scene starts on numbered sentences and code builds contiguous scenes, so coverage never depends on the model. Scenes carry an optional `source_span` (Q-8 answered with the recommended default).
