@@ -1,0 +1,784 @@
+Document type: Software Requirements Specification (SRS)
+
+Alignment: Structured following ISO/IEC/IEEE 29148 practices for requirements specification (stakeholder needs, system requirements, and quality attributes), adapted for this product set.
+
+Product / component: Semantic Scene Analyzer
+
+1. Introduction
+
+1.1 Purpose
+
+This specification defines what the named product or component SHALL do. It is written for implementers, testers, integrators, and anyone who needs to build or verify the system without external context.
+
+1.2 Scope
+
+The scope is limited to Semantic Scene Analyzer as specified in this document. Requirements outside this boundary are out of scope unless explicitly referenced.
+
+1.3 Definitions and acronyms
+
+-   SRS — Software Requirements Specification.
+
+-   FR — Functional requirement.
+
+-   NFR — Non-functional requirement.
+
+-   API — Application programming interface.
+
+-   JSON — JavaScript Object Notation for structured interchange.
+
+-   Default JSON request/response shapes for integration are specified in §11.2–§11.5 (per product); normative schemas where provided appear in §7.
+
+1.4 References
+
+ISO/IEC/IEEE 29148:2018 — Systems and software engineering — Life cycle processes — Requirements engineering.
+
+1.5 Glossary of domain terms
+
+Scene: A contiguous narrative unit with its own duration, visual prompt, and metadata.
+
+Scenery change: Change of location, character set, or material action context (see §8).
+
+Determinism: Byte-identical or hash-identical output under canonicalization rules (see §9).
+
+Job: One end-to-end processing request identified by job_id.
+
+Orchestrator: Component that chains engines; may be Video Composer.
+
+2. Overall description
+
+2.1 Product perspective
+
+System context (master product scope):
+
+-   The Video Composer ecosystem treats sub-products as modular components with explicit inputs and outputs (JSON/API), similar to microservices.
+
+-   Integration between engines is contract-based (request/response with paths and metadata).
+
+-   Quality priority favors fidelity and determinism where specified; long-running jobs are acceptable.
+
+-   Extensive logging is expected during development; release logging may be narrowed later.
+
+-   Stated integration pattern: JSON over API between engines (master product scope).
+
+-   Modularity: sub-products must remain replaceable and loosely coupled.
+
+2.2 Operational environment
+
+Where this SRS specifies local/offline operation, Windows/Linux/Python CLI, or similar constraints, the implementation shall target those environments unless a formal change request updates this SRS.
+
+3. Stakeholder needs and rationale (informative)
+
+This section records the original needs and decisions that motivate the normative requirements in §4–§15. It is informative; §4 onward SHALL govern verification.
+
+2. Questionnaire — Semantic Scene Analyzer (Υπο‑Προϊόν Β)
+
+Need: Στόχος: Το νοηματικό σύστημα που σπάει κείμενο σε σκηνές και παράγει refined prompts.
+
+Decision / rationale: A. Product Definition
+
+Need: Ποιος είναι ο στόχος του Analyzer;
+
+Decision / rationale: Να σπάει κείμενο σε σκηνές και να παράγει prompts, styles, ControlNet options, seed options, LoRA options, etc.
+
+Need: Πρέπει να υποστηρίζει πολλές γλώσσες;
+
+Decision / rationale: Μονο αγγλικα.
+
+Need: Πρέπει να λειτουργεί με local LLM;
+
+Decision / rationale: Μονο Local.
+
+Need: Πρέπει να υποστηρίζει remote LLM;
+
+Decision / rationale: Όχι!
+
+B. Input Requirements
+
+Need: Τι μορφή έχει το raw text;
+
+Decision / rationale: Μορφή JSON.
+
+Need: Υπάρχει μέγιστο μήκος;
+
+Decision / rationale: Όχι! θα πρεπει να δεχετε ολόκληρο κειμενο για καποια λεπτα βιντεο.
+
+Need: Πρέπει να υποστηρίζει batch scripts;
+
+Decision / rationale: Οχι θα πρεπει να δεχετε ολόκληρο κειμενο για καποια λεπτα βιντεο. Για να μπορει να καθοριζει το segmentation, scenery options, styles etc.
+
+C. Scene Segmentation
+
+Need: Πόσες σκηνές πρέπει να παράγει;
+
+Decision / rationale: Όσες χρειαζεται για να καλυψει το κειμενο. Και να δινει μόνο διαρκεια σκηνης.
+
+Need: Ποια είναι τα κριτήρια για το segmentation;
+
+Decision / rationale: Scenery Based. Οταν αλλάζει η σκηνλή έχουμε και αλλο segment. Σκηνή με την γενικότερη εννοια οτυ όρου, απο τοπιο μεχρι χαρακτηρες.
+
+Need: Πρέπει να υποστηρίζει manual overrides;
+
+Decision / rationale: Όχι θα πρεπει να το παραγει μονο του.
+
+D. Prompt Refinement
+
+Need: Πόσο “οπτικά πυκνά” πρέπει να είναι τα refined prompts;
+
+Decision / rationale: Όχι πρεπει να ειναι ξεκαθαρα οσων αφορα το περιεχομενο και τι διαρκεια.
+
+Need: Πρέπει να περιλαμβάνουν camera direction;
+
+Decision / rationale: Ναι καλό θα είναι αυτα όλα να είναι ξεκαθαρα απο πριν με βάση το συνολικο prompt. Να επιλέγετε δηλαδή κάμερα και κίνηση με συνεχεια και συνεπαγομενη αντικειμενικη εστιαση.
+
+Need: Πρέπει να περιλαμβάνουν style tags;
+
+Decision / rationale: Ναι πρεπει να περιλαμβανει style tags για καθε σκηνη. είτε να τα παράγει εμεις είτε να τα δινει ο χρηστης.
+
+E. Output Requirements
+
+Need: Ποιο είναι το JSON schema των scenes;
+
+Decision / rationale: location, characters, actions, camera cues, style cues, seeds, controlnet/lora, keyframes
+
+Need: Πρέπει να περιλαμβάνει duration;
+
+Decision / rationale: Ναι οπωσδηποτε. Θα πρεπει να προτεινει συνολικη διάρκεια βιντεο. και καθε σκηνης.
+
+Need: Πρέπει να περιλαμβάνει priority/weight;
+
+Decision / rationale: Ναι θα πρεπει να περιλαμβανεται ενα priority/weight για καθε σκηνη για να ξερει πως να αποφασηζει.
+
+F. Non‑Functional Requirements
+
+Need: Πόσο γρήγορο πρέπει να είναι;
+
+Decision / rationale: Μας ενδιαφερει η αποτελεσματικοτητα.
+
+Need: Πόσο deterministic πρέπει να είναι;
+
+Decision / rationale: Εντελως. Πρεπει να ειναι 100% deterministic.
+
+Need: Πόσο modular πρέπει να είναι;
+
+Decision / rationale: Πρεπει να δέχετε JSON και να απανταει πάλι JSON.
+
+G. Future Extensions
+
+Need: Auto‑thumbnail prompt generation;
+
+Decision / rationale: -
+
+Need: Auto‑script rewriting;
+
+Decision / rationale: -
+
+4. Use cases
+
+UC-01 Analyze Script
+
+Primary actor: Orchestrator / Operator
+
+Goal: Produce a deterministic scene list and metadata from a full English script.
+
+Preconditions: Valid JSON request; script text non-empty; local LLM available.
+
+Main success scenario:
+
+-   Submit analyze_script request with script_document and mandate determinism seed.
+
+-   System validates JSON and normalizes script text (UTF-8 NFC).
+
+-   System runs segmentation and scene packaging (see §8).
+
+-   System returns structured output with scenes[], proposed_total_duration_seconds, status=succeeded.
+
+-   Large script: chunking MAY occur only if deterministic chunk boundaries and merge order are defined in implementation (same seed → same merge).
+
+Exception / failure flows:
+
+-   Empty script → error SSA_EMPTY_SCRIPT.
+
+-   Invalid JSON → error SSA_INVALID_JSON.
+
+-   LLM inference failure → error SSA_MODEL_INFERENCE_FAILED.
+
+UC-02 Generate Scene Prompts
+
+Primary actor: System
+
+Goal: For each scene, emit refined_visual_prompt and style_tags consistent with continuity rules.
+
+Preconditions: Scene segmentation completed.
+
+Main success scenario:
+
+-   For each scene, generate refined_visual_prompt from scene semantics.
+
+-   Attach style_tags[] per scene; align with global style consistency rules when specified.
+
+Alternate flows:
+
+-   User-supplied style tags in input (if binding extended) override defaults only where allowed by policy.
+
+Exception / failure flows:
+
+-   Prompt generation failure → fail whole job (no partial success unless explicitly enabled).
+
+UC-03 Compute Duration
+
+Primary actor: System
+
+Goal: Assign duration_seconds > 0 per scene and proposed_total_duration_seconds.
+
+Preconditions: Non-empty scene list.
+
+Main success scenario:
+
+-   Allocate duration per scene using deterministic policy (see §8.4).
+
+-   Sum of scene durations equals proposed_total_duration_seconds within floating-point tolerance ε (see §9).
+
+Exception / failure flows:
+
+-   If total cannot be reconciled → error SSA_DURATION_RECONCILE_FAILED.
+
+UC-04 Produce Style Tags
+
+Primary actor: System
+
+Goal: Emit style_tags[] per scene for downstream image engines.
+
+Preconditions: Scene record exists.
+
+Main success scenario:
+
+-   Populate style_tags from analysis; stable ordering (lexicographic by tag).
+
+UC-05 Produce Camera Cues
+
+Primary actor: System
+
+Goal: Emit camera_cues with continuity across scenes (see §8.5).
+
+Preconditions: Scene list ordered.
+
+Main success scenario:
+
+-   Derive camera_cues from narrative and prior scene camera state.
+
+UC-06 Deterministic Seed Strategy
+
+Primary actor: System
+
+Goal: Emit seeds object per scene; identical inputs yield identical seeds and ordering.
+
+Preconditions: determinism.seed set or default derivation rule engaged.
+
+Main success scenario:
+
+-   Apply deterministic seed derivation function f(job_id, scene_index, master_seed, scene_id).
+
+-   Emit seeds.strategy and seeds.value per policy in §9.
+
+Exception / failure flows:
+
+-   Missing seed policy when required → error SSA_DETERMINISM_CONFIG_INVALID.
+
+5. Functional requirements (testable)
+
+The following requirements are written in SHALL form with inputs, outputs, pre/postconditions, and error identifiers. They are normative for verification.
+
+FR-SSA-001 Scene segmentation
+
+INPUT: script_document (JSON field per §7) containing full script text; language fixed to English.
+
+OUTPUT: Ordered array scenes[] by scene_order ascending.
+
+RULE: A new scene SHALL be created when the model detects a scenery change: location, participating characters, or material change in action context (see §8.2–8.3).
+
+PRE: script_document.text non-empty after trim.
+
+POST: len(scenes) >= 1 and every scenes[i].duration_seconds > 0.
+
+ERRORS: SSA_EMPTY_SCRIPT, SSA_INVALID_JSON, SSA_SEGMENTATION_FAILED.
+
+DETERMINISM: Same normalized script_document and same determinism.seed → byte-identical output JSON (see §9).
+
+FR-SSA-002 Scene prompt generation
+
+INPUT: Segmented scene semantics (location, characters, actions).
+
+OUTPUT: refined_visual_prompt string per scene.
+
+RULE: Prompts SHALL be visually actionable and English-only.
+
+PRE: Scene exists.
+
+POST: refined_visual_prompt non-empty string.
+
+ERRORS: SSA_PROMPT_GENERATION_FAILED.
+
+DETERMINISM: Same inputs → same prompts.
+
+FR-SSA-003 Duration assignment
+
+INPUT: Scene list before duration finalize.
+
+OUTPUT: duration_seconds per scene; proposed_total_duration_seconds.
+
+RULE: Durations SHALL follow §8.4; sum reconciliation within ε.
+
+PRE: At least one scene.
+
+POST: Sum(scenes[].duration_seconds) equals proposed_total_duration_seconds within ε.
+
+ERRORS: SSA_DURATION_RECONCILE_FAILED.
+
+DETERMINISM: Same segmentation → same durations.
+
+FR-SSA-004 Style tags
+
+INPUT: Scene semantics + optional global style hints (if extended).
+
+OUTPUT: style_tags[] per scene, deterministically ordered.
+
+RULE: Tags SHALL be stable-sorted lexicographically by Unicode code point.
+
+PRE: Scene exists.
+
+POST: style_tags is an array; if a minimum tag count is required by policy, enforce at least one tag per non-empty scene.
+
+ERRORS: SSA_STYLE_TAG_POLICY_VIOLATION (if min tag rule enforced).
+
+DETERMINISM: Same scene → same tags and order.
+
+FR-SSA-005 Camera continuity
+
+INPUT: Ordered scenes with narrative cues.
+
+OUTPUT: camera_cues per scene (string or structured—binding per JSON Schema).
+
+RULE: Camera SHALL evolve without contradictory jumps unless narrative demands; continuity rules in §8.5.
+
+PRE: len(scenes) >= 1.
+
+POST: camera_cues present for each scene.
+
+ERRORS: SSA_CAMERA_CONTINUITY_FAILED.
+
+DETERMINISM: Same script → same camera_cues sequence.
+
+FR-SSA-006 Seed strategy emission
+
+INPUT: master_seed, job_id, scene identifiers.
+
+OUTPUT: seeds.strategy, seeds.value per scene per §9.
+
+RULE: Derivation function SHALL be explicit in implementation and reviewed for determinism.
+
+PRE: Determinism policy configured.
+
+POST: seeds object present for each scene.
+
+ERRORS: SSA_DETERMINISM_CONFIG_INVALID.
+
+DETERMINISM: Core requirement.
+
+6. Non-functional requirements (measurable)
+
+NFR-SSA-001 Performance — latency
+
+Statement: Process a script of length ≤ 5 minutes of spoken content (est. ≤ 7500 words) in ≤ T_PROC seconds on reference hardware (T_PROC to be baselined; initial placeholder 300s).
+
+Verification: Wall-clock time from accepted request to succeeded response.
+
+NFR-SSA-002 Memory
+
+Statement: Peak resident set ≤ T_MEM GB on reference hardware (T_MEM placeholder: 16 GB).
+
+Verification: Measured on single job.
+
+NFR-SSA-003 Determinism
+
+Statement: Identical normalized input JSON → byte-identical output JSON.
+
+Verification: Hash comparison of canonicalized JSON.
+
+NFR-SSA-004 Reliability
+
+Statement: ≥ 99.9% success on valid inputs in soak test (sample size N ≥ 1000 or CI per project plan).
+
+Verification: Counted job outcomes.
+
+NFR-SSA-005 Logging
+
+Statement: Each job SHALL log job_id, determinism.seed, model_id, major segmentation decisions, and output hash.
+
+Verification: Log audit review.
+
+NFR-SSA-006 Offline / local
+
+Statement: No network calls; local LLM only.
+
+Verification: Network capture / code audit.
+
+7. Data model and JSON Schema
+
+7.1 Normative JSON Schema — request
+
+  {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/semantic-scene-analyzer.request.v1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "job_id", "request_type", "input"],
+  "properties": {
+  "schema_version": { "type": "string", "pattern": "^1\\.0\\.\\d+$" },
+  "job_id": { "type": "string", "minLength": 8, "maxLength": 64 },
+  "request_type": { "const": "analyze_script" },
+  "input": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["script_document"],
+  "properties": {
+  "script_document": {
+  "type": "object",
+  "required": ["text"],
+  "properties": {
+  "text": { "type": "string", "minLength": 1 }
+  }
+  },
+  "options": {
+  "type": "object",
+  "properties": {
+  "determinism": {
+  "type": "object",
+  "properties": {
+  "seed": { "type": "integer" }
+  }
+  },
+  "language": { "type": "string", "enum": ["en"] }
+  }
+  }
+  }
+  }
+  }
+  }
+
+7.2 Normative JSON Schema — response
+
+  {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/semantic-scene-analyzer.response.v1.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "job_id", "status"],
+  "properties": {
+  "schema_version": { "type": "string" },
+  "job_id": { "type": "string" },
+  "status": { "type": "string", "enum": ["queued", "running", "succeeded", "failed"] },
+  "output": {
+  "type": "object",
+  "properties": {
+  "proposed_total_duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+  "scenes": {
+  "type": "array",
+  "minItems": 1,
+  "items": {
+  "type": "object",
+  "required": ["scene_id", "scene_order", "duration_seconds", "refined_visual_prompt", "style_tags", "camera_cues", "seeds"],
+  "properties": {
+  "scene_id": { "type": "string", "minLength": 1 },
+  "scene_order": { "type": "integer", "minimum": 0 },
+  "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+  "priority_weight": { "type": "number" },
+  "location": { "type": "string" },
+  "characters": { "type": "array", "items": { "type": "string" } },
+  "actions": { "type": "string" },
+  "refined_visual_prompt": { "type": "string", "minLength": 1 },
+  "style_tags": { "type": "array", "items": { "type": "string" } },
+  "camera_cues": { "type": "string" },
+  "seeds": {
+  "type": "object",
+  "required": ["strategy", "value"],
+  "properties": {
+  "strategy": { "type": "string" },
+  "value": { "type": "integer" }
+  }
+  },
+  "controlnet": { "type": "object" },
+  "lora": { "type": "array" },
+  "keyframes": { "type": "array" }
+  }
+  }
+  }
+  }
+  },
+  "error": {
+  "type": "object",
+  "properties": {
+  "code": { "type": "string" },
+  "message": { "type": "string" }
+  }
+  }
+  }
+  }
+
+7.3 Field validation rules
+
+  ---------------------------------------------------------------------------------------------------
+  JSON Pointer                 Required                Rule / error message key
+  ---------------------------- ----------------------- ----------------------------------------------
+  schema_version               required                Semver string ^1.0.
+
+  job_id                       required                8–64 chars; implement charset [A-Za-z0-9-_].
+
+  input.script_document.text   required                minLength 1 after Unicode trim.
+
+  options.language             optional                Only en allowed for this component.
+
+  options.determinism.seed     optional                Integer; if omitted, policy in §9.1 applies.
+  ---------------------------------------------------------------------------------------------------
+
+8. Segmentation algorithm specification
+
+8.1 Scenery change (definition)
+A scenery change occurs when at least one of the following holds relative to the prior segment:
+(a) Primary location changes (place name, indoor/outdoor, region).
+(b) The set of named on-screen characters changes (enter/exit).
+(c) The action context shifts materially (e.g., combat → dialogue) when encoded by the model’s structured extraction.
+8.2 Location detection
+The implementation SHALL use the local LLM to emit structured fields including location descriptors.
+Boundary rule: when the dominant location label changes between consecutive sentences/clauses above a confidence
+threshold τ_loc (implementation constant, recorded in release notes), start a new scene OR merge per deterministic tie-break (same seed → same tie-break).
+8.3 Character detection
+Character sets SHALL be compared as ordered unique lists after Unicode NFC and case-folding for Latin.
+Any change in the set triggers a segmentation candidate; final merge follows deterministic rules in 8.1.
+8.4 Duration model
+Each scene receives a positive duration_seconds. Default policy: proportional to text length (token count)
+with a minimum floor D_MIN and reconciliation so sum equals proposed_total_duration_seconds.
+ε for float compare: 1e-6 unless using integer milliseconds.
+8.5 Camera continuity
+camera_cues SHALL reference shot type and angle with continuity: scene n+1 SHALL not contradict scene n
+unless the narrative explicitly demands a cut (detected in structured extraction). Implementation SHALL
+document the priority order when narrative and continuity conflict (deterministic).
+
+9. Determinism specification
+
+9.1 Seed strategy
+Master seed: determinism.seed from request or derived as HMAC-SHA256(application_secret, job_id) truncated to 64 bits
+(if policy allows; otherwise explicit seed required).
+9.2 Ordering
+scenes[] sorted by scene_order integer ascending; ties forbidden (unique keys).
+9.3 Tokenization
+Text normalized: UTF-8 NFC, Unix newlines, trailing whitespace stripped per line, final newline optional—
+normalization fixed in code and tested.
+9.4 Model selection
+Single configured model_id per deployment; changing model invalidates determinism guarantees unless re-baselined.
+9.5 Prompt formatting
+Internal LLM prompt templates versioned (template_version string in logs); same template_version + same inputs → same outputs.
+9.6 Floating-point
+Durations use double; equality checks use ε. JSON serialization uses fixed key order and no insignificant digits
+(canonical JSON for tests).
+
+10. Error handling rules
+
+Error codes (normative for SSA):
+
+  ----------------------------------------------------------------------------------------------------------------------------------------------------
+  Code                             When                                                       Recovery                   Client action
+  -------------------------------- ---------------------------------------------------------- -------------------------- -----------------------------
+  SSA_INVALID_JSON                 Request body not valid JSON or schema validation failed.   Reject; no state change.   Fix client payload.
+
+  SSA_EMPTY_SCRIPT                 script_document empty or whitespace only.                  Reject.                    Provide text.
+
+  SSA_MODEL_INFERENCE_FAILED       Local LLM error or timeout.                                Fail job; status=failed.   Retry job; check GPU/model.
+
+  SSA_SEGMENTATION_FAILED          Segmentation could not complete.                           Fail job.                  See logs.
+
+  SSA_DURATION_RECONCILE_FAILED    Durations could not be reconciled.                         Fail job.                  Report bug.
+
+  SSA_PROMPT_GENERATION_FAILED     Prompt step failed.                                        Fail job.                  Retry.
+
+  SSA_CAMERA_CONTINUITY_FAILED     Continuity constraints unsatisfiable.                      Fail job.                  Adjust policy.
+
+  SSA_DETERMINISM_CONFIG_INVALID   Seed policy missing/invalid.                               Reject.                    Configure seed.
+
+  SSA_STYLE_TAG_POLICY_VIOLATION   Required tags missing.                                     Fail or fix per policy.    Adjust generator.
+  ----------------------------------------------------------------------------------------------------------------------------------------------------
+
+-   Partial failure: not supported unless explicitly enabled; succeeded implies full scene list per contract.
+
+11. External interface requirements
+
+Where this SRS references JSON, WAV assets, CLI invocation, or API boundaries, implementations shall publish machine-readable schemas and stable error semantics for missing inputs, invalid configuration, and partial failures.
+
+11.1 JSON message conventions
+
+All machine-to-machine interfaces SHALL use UTF-8 JSON bodies unless a transport-specific binding maps the same logical fields (e.g., CLI reading a JSON file path).
+
+Common fields:
+
+-   schema_version — semantic version of the message contract for forward compatibility.
+
+-   job_id — unique correlation id for logs, retries, and artifact lookup.
+
+-   status — asynchronous jobs use queued | running | succeeded | failed unless a binding is synchronous-only.
+
+-   Paths — file system paths or file:// URIs as agreed in deployment; binary media (WAV, MP4, PNG) are referenced by path, not embedded in JSON.
+
+11.2 Mapping to product scope (this component)
+
+-   JSON text in → deterministic JSON out; local LLM only; English; full-script segmentation into scenes with duration, prompts, styles, ControlNet/LoRA, seeds, camera continuity.
+
+11.3 Default request (input) JSON
+
+The following is the default logical request body for this product. Implementations MAY wrap it as a file or HTTP body; field names SHOULD remain stable for integrators.
+
+  {
+  "schema_version": "1.0.0",
+  "job_id": "<uuid>",
+  "request_type": "analyze_script",
+  "input": {
+  "script_document": "<object|string — raw text or structured wrapper per integration>",
+  "options": {
+  "determinism": { "seed": "<integer|null>" },
+  "language": "en"
+  }
+  }
+  }
+
+11.4 Default response (output) JSON
+
+The following is the default logical response body, including success payload and error slot.
+
+  {
+  "schema_version": "1.0.0",
+  "job_id": "<uuid>",
+  "status": "queued|running|succeeded|failed",
+  "output": {
+  "proposed_total_duration_seconds": 0.0,
+  "scenes": [
+  {
+  "scene_id": "<string>",
+  "duration_seconds": 0.0,
+  "priority_weight": 0.0,
+  "location": "<string>",
+  "characters": ["<string>"],
+  "actions": "<string>",
+  "refined_visual_prompt": "<string>",
+  "style_tags": ["<string>"],
+  "camera_cues": "<string>",
+  "seeds": { "strategy": "<string>", "value": 0 },
+  "controlnet": {},
+  "lora": [],
+  "keyframes": []
+  }
+  ]
+  },
+  "error": { "code": "<string|null>", "message": "<string|null>" }
+  }
+
+11.5 Error envelope and validation
+
+On failure, status SHALL be failed and error.code SHALL be a short machine-readable token (e.g., INVALID_INPUT, MODEL_NOT_FOUND, RENDER_TIMEOUT). error.message is human-readable detail. For validation, projects MAY publish JSON Schema files alongside this SRS; until then, this section is the normative default structure.
+
+12. Job lifecycle state machine
+
+  States: IDLE (client-side) → QUEUED → RUNNING → SUCCEEDED | FAILED | CANCELLED
+  Transitions:
+  - submit: IDLE → QUEUED (valid request)
+  - dequeue: QUEUED → RUNNING
+  - complete_ok: RUNNING → SUCCEEDED
+  - complete_err: RUNNING → FAILED (terminal)
+  - cancel: QUEUED|RUNNING → CANCELLED (terminal; optional if product supports cancel)
+  Partial failure: Semantic Scene Analyzer SHALL NOT emit succeeded with incomplete scenes unless
+  explicit partial_success feature is added and documented.
+
+13. Acceptance criteria
+
+  --------------------------------------------------------------------------------------------------------------
+  Requirement             Acceptance test                                           Expected result
+  ----------------------- --------------------------------------------------------- ----------------------------
+  FR-SSA-001              Golden-file test: fixed script → hash(output)==expected   Pass
+
+  FR-SSA-003              Sum of scene durations equals total within ε              Pass
+
+  NFR-SSA-003             Duplicate run same input → identical hash                 Pass
+
+  UC-01                   End-to-end analyze_script with valid JSON                 status=succeeded, scenes≥1
+  --------------------------------------------------------------------------------------------------------------
+
+14. Traceability matrix
+
+  ----------------------------------------------------------------------------------------------------------
+  ID                Source / rationale                    Design artifact (TBD)            Test case (TBD)
+  ----------------- ------------------------------------- -------------------------------- -----------------
+  FR-SSA-001        §3 need: scenery-based segmentation   Architecture + LLM prompt spec   TC-FR-SSA-001
+
+  FR-SSA-006        §3 need: deterministic seeds          Seed derivation design           TC-FR-SSA-006
+
+  NFR-SSA-003       §6 determinism policy                 Test harness                     TC-NFR-SSA-003
+  ----------------------------------------------------------------------------------------------------------
+
+15. Architecture diagrams
+
+Diagrams use Mermaid syntax (render in Markdown viewer or export tooling).
+
+15.1 Component diagram
+
+  flowchart LR
+  subgraph SSA [Semantic Scene Analyzer]
+  API[JSON API / CLI]
+  VAL[Schema Validator]
+  NORM[Text Normalizer]
+  SEG[Segmentation + LLM]
+  PACK[Scene Packager]
+  API --> VAL --> NORM --> SEG --> PACK
+  end
+  ORC[Orchestrator] -->|analyze_script| API
+  PACK -->|scenes JSON| IMG[Image Generation Engine]
+
+15.2 Sequence — Analyze Script
+
+  sequenceDiagram
+  participant O as Orchestrator
+  participant SSA as Semantic Scene Analyzer
+  participant LLM as Local LLM
+  O->>SSA: POST analyze_script (JSON)
+  SSA->>SSA: Validate + normalize
+  SSA->>LLM: Structured inference
+  LLM-->>SSA: Raw structured output
+  SSA->>SSA: Deterministic merge + duration + ordering
+  SSA-->>O: 200 succeeded + scenes[]
+
+15.3 Data flow
+
+  flowchart TB
+  T[Script text] --> N[Normalize]
+  N --> S[Segment scenes]
+  S --> P[Per-scene prompts + tags]
+  P --> D[Durations + total]
+  D --> OUT[JSON output]
+
+16. Implementation-oriented details
+
+16.1 Architectural constraints
+
+Implementation shall respect the modular boundary: this component exposes a clear interface (CLI and/or API as specified in this SRS and §11) and does not reach into peer engines except through agreed contracts.
+
+16.2 Suggested interface shape
+
+Unless otherwise specified in approved design artifacts, use versioned JSON schemas for inputs and outputs; include stable identifiers for jobs, seeds, model names, and file paths. Prefer explicit enumerations over free-form strings where this SRS names presets (e.g., style profiles, LoRA options). The default logical payloads are defined in §11.3 and §11.4.
+
+16.3 Traceability to source
+
+Requirements in §5 and §6 are the normative baseline for Semantic Scene Analyzer. When scope changes, update this SRS and the traceability matrix in §14; keep design and test artifacts aligned.
+
+16.4 Verification
+
+Acceptance tests shall demonstrate each FR under nominal and edge inputs; where determinism is required, include regression checks that the same inputs produce the same outputs.
+
+17. Document maintenance and change control
+
+The traceability matrix in §14 links requirements to tests and design artifacts (TBD until design baselines exist). When scope changes, revise this SRS and keep versioned exports (e.g., .docx and JSON Schema) aligned.

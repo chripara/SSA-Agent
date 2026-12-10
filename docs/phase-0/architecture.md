@@ -1,0 +1,94 @@
+# Architecture
+
+**Summary**
+- A single Python 3.11 package with a CLI: read a request file, validate and normalize, segment with an in-process local LLM, enrich scenes, compute durations, weights and seeds, validate the response, print canonical JSON.
+- One module per responsibility, plain functions and dataclasses, no classes for patterns that one function covers. Errors are one exception type carrying an SRS-A error code.
+- No database, no network, no HTTP server in v1 (A-2).
+
+## Flow
+```mermaid
+flowchart LR
+  F[request.json] --> CLI[cli.py] --> R[request.py: parse, validate, normalize]
+  R -- SsaError --> RESP
+  R --> P[pipeline.py]
+  P --> S[segment.py + llm.py]
+  S --> E[enrich.py: prompt, camera, style]
+  E --> D[durations.py / weights.py / determinism.py]
+  D --> RESP[response.py: build, validate, canonical JSON]
+  RESP --> OUT[stdout JSON + exit code]
+```
+
+## Patterns per area
+| Area | Pattern | Reason | Rejected alternative |
+|---|---|---|---|
+| Entry | One CLI command `ssa analyze <file>` (argparse) | SRS-A §2.2 Python CLI, D-3 default | HTTP server (not needed in v1) |
+| Validation | JSON Schema files + one validator function | §7.1 is a normative schema; schema stays the single source | Hand-written checks per field |
+| Domain data | Frozen dataclasses (`Request`, `Scene`) | Typed, immutable, simple | Pydantic (extra dependency) |
+| Engines | Plain module functions (`segment`, `refine_prompt` ...) | One way per job, easy to read | Strategy classes |
+| LLM access | One adapter module `llm.py` with a `LocalModel` wrapper | Single place for the third-party runtime | Calling the runtime everywhere |
+| Errors | `SsaError(code, message, pointer)`; codes as constants in `errors.py`, table in `docs/error-codes.md` | codes in one place | Exception class per code |
+| Configuration | `config.py` reads environment variables with defaults | Model path and secret are deployment data | Config files |
+| Logging | stdlib `logging` to stderr | stdout carries only the response (E06-S03) | Log files |
+| Output | `response.py` builds the dict, validates against the response schema, serializes canonically | NFR-005 gate, determinism | Serialize ad hoc |
+| Tests | pytest, mirror of `src/ssa/`, fixtures under `tests/fixtures/` | python.md | unittest |
+
+## Conventions
+| Area | Convention | Example |
+|---|---|---|
+| Naming | modules and functions `snake_case`, dataclasses `PascalCase`, error codes `UPPER_SNAKE` constants without prefix (newer SRS style) | `load_request`, `Request`, `EMPTY_SCRIPT` |
+| Structure | `src/` layout, one module per responsibility, no sub-packages until a module exceeds ~300 lines | `src/ssa/request.py` |
+| Errors | raise `SsaError`; only `cli.py` turns it into a failed response and exit code | `raise SsaError(INVALID_JOB_ID, "job_id too short", "/job_id")` |
+| Exit codes | 0 succeeded, 2 rejected request, 1 failed job | - |
+| Data flow | dicts only at the edges (JSON in/out); dataclasses inside | `Request.text` |
+| Configuration | env vars `SSA_MODEL_PATH`, `SSA_MODEL_ID`, `SSA_SEED_SECRET` | - |
+| Logging | `logging.getLogger(__name__)`, stderr, never the script text or the secret | - |
+| Tests | `tests/test_<module>.py`, test name = behaviour, parametrize variants | `test_rejects_job_id_with_space` |
+| JSON | UTF-8, sorted keys, no insignificant whitespace for canonical output; pretty only with `--pretty` | - |
+
+## Folder tree
+```
+src/ssa/
+  __init__.py  cli.py  errors.py  request.py  text.py  language.py
+  config.py  llm.py  segment.py  enrich.py  vocab.py
+  durations.py  weights.py  determinism.py  response.py  pipeline.py
+  schemas/request.schema.json  schemas/response.schema.json
+tests/
+  test_<module>.py ...
+  fixtures/requests/  fixtures/scripts/  fixtures/contracts/
+tools/benchmark.py
+stories/  docs/phase-0/  docs/run-log/  docs/sources/
+```
+
+## Skeleton manifest
+| Path | Kind | Responsibility | Used by stories | Shared? | Stub/real |
+|---|---|---|---|---|---|
+| `pyproject.toml` | setup | package, pinned versions, pytest and ruff config | all | yes | real |
+| `src/ssa/__init__.py` | package | version string | all | yes | real |
+| `src/ssa/cli.py` | entry | `ssa analyze <file>`; prints response; exit codes | E02-S01, E01-S01, E06-S03 | yes | stub |
+| `src/ssa/errors.py` | errors | `SsaError`, SRS-A §10 codes | E02-S01 (creates), all | yes | stub |
+| `src/ssa/request.py` | service | parse, validate, normalize -> `Request` | E02-S01, E01-S02 | no | stub |
+| `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | stub |
+| `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03 | yes | stub |
+| `src/ssa/schemas/response.schema.json` | schema | SRS-A §7.2 refined | E05-S01, E01-S01 | yes | stub |
+| `src/ssa/language.py` | engine | English detection | E01-S02 | no | stub |
+| `src/ssa/config.py` | config | env settings | E01-S03, E06-S02 | yes | stub |
+| `src/ssa/llm.py` | adapter | local model wrapper, seeded decoding | E01-S03, E01-S01, E06-S02 | yes | stub |
+| `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | stub |
+| `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | stub |
+| `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | stub |
+| `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | stub |
+| `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | stub |
+| `src/ssa/determinism.py` | helper | seed derivation, canonical JSON | E06-S02, E01-S01 | yes | stub |
+| `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | stub |
+| `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | stub |
+| `tools/benchmark.py` | tool | timing and memory | E06-S01 | no | stub |
+| `tests/test_*.py` | tests | one stub per criterion | per module | - | stub |
+
+## Deliberate duplications
+None yet.
+
+## Decisions log
+- R1: SRS-A is the normative contract (A-1, Q-1).
+- R1: CLI only, synchronous (A-2, Q-3).
+- R1: `options` lives inside `input` as in SRS-A §7.1.
+- R2: error codes follow the newer SRS `.md` §9 plus one code per validation case, documented in `docs/error-codes.md` (Q-1 answer).
