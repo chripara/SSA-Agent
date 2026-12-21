@@ -5,6 +5,7 @@ All notable changes are listed here (Keep a Changelog style).
 ## Unreleased
 
 ### Added
+- US-SSA-E06-S02: determinism: canonical JSON and output hash, master seed from the request or HMAC of the job id with `SSA_SEED_SECRET` (`DETERMINISM_CONFIG_INVALID` when neither exists), versioned prompt template in the logs, one warm-up model call against the cold-start difference.
 - US-SSA-E01-S01: first end-to-end analysis: `ssa analyze` asks the local model for scenes once and prints a schema-valid succeeded response; the response is validated before printing (`SCHEMA_VALIDATION_FAILED`), unusable model answers give `MODEL_OUTPUT_INVALID`.
 - US-SSA-E01-S03: local model adapter for Ollama on loopback (seeded, JSON output, proxies ignored); settings refuse non-loopback runtimes.
 - US-SSA-E05-S01: response schema with every scene field defined (newer SRS names; controlnet, lora and keyframes as objects) and a contract test against img-engine's `GenerateRequest`.

@@ -8,6 +8,7 @@ An offline Python command-line tool that turns a full English script, wrapped in
 - Output contract: `src/ssa/schemas/response.schema.json` defines every scene field and is checked against img-engine's request ([US-SSA-E05-S01](stories/EPICS_AND_STORIES.md)).
 - Local model: `ssa.llm.LocalModel` calls the local Ollama on loopback only ([US-SSA-E01-S03](stories/EPICS_AND_STORIES.md)).
 - Analysis (first version): a valid request goes to the local model once and comes back as a schema-valid list of scenes with location, characters, actions, prompt, duration, seed and keyframes. Camera and style cues are empty, ControlNet and LoRA hints are null, and every weight is 1.0 until later stories ([US-SSA-E01-S01](stories/EPICS_AND_STORIES.md)).
+- Determinism: the same request gives byte-identical JSON on the same machine, model and settings. Without a request seed the seed comes from `SSA_SEED_SECRET` ([US-SSA-E06-S02](stories/EPICS_AND_STORIES.md)).
 
 Next steps: see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
 
@@ -24,7 +25,7 @@ Details and status: [`docs/phase-0/overview.md`](docs/phase-0/overview.md).
 ## Getting started
 Requirements: Python 3.11 (Windows or Linux), no network at runtime, [Ollama](https://ollama.com) running locally with an installed model (see [`docs/phase-0/environment.md`](docs/phase-0/environment.md)).
 
-Configuration: `SSA_MODEL_ID` (e.g. `mistral:latest`, required), `SSA_OLLAMA_URL` (default `http://127.0.0.1:11434`, loopback only), `SSA_LLM_TIMEOUT_S` (default 300).
+Configuration: `SSA_MODEL_ID` (e.g. `mistral:latest`, required), `SSA_OLLAMA_URL` (default `http://127.0.0.1:11434`, loopback only), `SSA_LLM_TIMEOUT_S` (default 300), `SSA_SEED_SECRET` (at least 16 characters; needed only for requests without `determinism.seed`; keep it private).
 
 Windows (PowerShell):
 ```powershell

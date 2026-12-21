@@ -17,6 +17,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from ssa import errors
+from ssa.determinism import canonical_json
 from ssa.errors import SsaError
 
 RESPONSE_SCHEMA_VERSION = "1.0.0"
@@ -44,14 +45,12 @@ def build_failed(job_id: str, code: str, message: str) -> dict:
 
 
 def serialize(response: dict) -> str:
-    """Return the response as one line of JSON text.
+    """Return the response as one line of canonical JSON text (ssa.determinism.canonical_json).
 
-    Does: serializes with sorted keys, compact separators and non-ASCII characters kept as UTF-8,
-    so the same response always gives the same text (formalized by US-SSA-E06-S02).
     Takes: response (dict of JSON values).
     Returns: str without a trailing newline.
     """
-    return json.dumps(response, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return canonical_json(response)
 
 
 def build_succeeded(request, scenes: list[dict], total: float) -> dict:

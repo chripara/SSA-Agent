@@ -35,4 +35,9 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 | `MODEL_OUTPUT_INVALID` | the local model's answer has no scene list in the expected shape, or a scene with no content | retry; try another model; report the script |
 | `SCHEMA_VALIDATION_FAILED` | the response the analyzer built breaks `response.schema.json`; it is never printed (NFR-005) | report it with the `job_id`; this is a defect |
 
-Later stories add their codes here (segmentation, durations, prompts, camera continuity, determinism configuration, style tags).
+## Determinism (US-SSA-E06-S02), exit code 1
+| Code | When | Client action |
+|---|---|---|
+| `DETERMINISM_CONFIG_INVALID` | the request has no `determinism.seed` and `SSA_SEED_SECRET` is missing or shorter than 16 characters | send a seed, or set the secret |
+
+Later stories add their codes here (segmentation, durations, prompts, camera continuity, style tags).

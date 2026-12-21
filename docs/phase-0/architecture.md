@@ -78,7 +78,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | stub |
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | stub |
 | `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | stub |
-| `src/ssa/determinism.py` | helper | seed derivation, canonical JSON | E06-S02, E01-S01 | yes | stub |
+| `src/ssa/determinism.py` | helper | seed derivation, canonical JSON, output hash | E06-S02, E01-S01 | yes | real |
 | `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | real |
 | `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | real (thin slice) |
 | `docs/error-codes.md` | document | error code table | E02-S01 (creates), all later codes | yes | real |
@@ -98,3 +98,4 @@ None yet.
 - E05-S01: response scene fields follow the newer SRS §7; controlnet, lora and keyframes are objects; seed is 32-bit to fit img-engine (Q-18 answered).
 - E01-S03: local LLM through the installed Ollama on loopback; no in-process runtime (A-5 revised).
 - E01-S01: the thin slice asks the model once for scene drafts inside `pipeline.py` (location, characters, actions, prompt, source passage) and fills the other fields by fixed rules; `segment.py` and `enrich.py` stay stubs and take over this work in E03 and E04. New codes `MODEL_OUTPUT_INVALID` and `SCHEMA_VALIDATION_FAILED`.
+- E06-S02: guarantee is same machine, model digest, Ollama version, template version and settings; canonical JSON in `determinism.py`; master seed from the request or HMAC-SHA256(`SSA_SEED_SECRET`, job_id); one warm-up call per model instance (Q-16, Q-17 answered).

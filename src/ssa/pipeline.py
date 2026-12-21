@@ -8,11 +8,13 @@ and every other scene field is filled by a fixed rule:
 - duration_s: words of the passage / WORDS_PER_SECOND, at least MIN_SCENE_S (Q-13 defaults);
   total_duration_s is the sum. US-SSA-E05-S02 replaces this.
 - weight: 1.0 for every scene. US-SSA-E05-S03 replaces this.
-- seed: request seed (or a stable value from job_id when there is none) + scene index, modulo 2^32.
-  US-SSA-E06-S02 replaces the fallback with the secret-based derivation.
+- seed: master seed (ssa.determinism.master_seed: request seed, or HMAC of job_id with
+  SSA_SEED_SECRET) + scene index, modulo 2^32; the model call uses the master seed modulo 2^32.
 - camera_cues and style_cues empty (US-SSA-E04-S02, US-SSA-E04-S03); controlnet and lora present
   with null values; keyframes from the first and last action.
-The response is validated by ssa.response before it is returned. Scene boundaries are the model's
+The prompt template is versioned (TEMPLATE_VERSION, logged per run, SRS-A §9.5); change it
+whenever PROMPT_TEMPLATE or DRAFT_SCHEMA changes. The response is validated by ssa.response
+before it is returned. Scene boundaries are the model's
 choice for now; US-SSA-E03-S01/S02 bring the boundary rules.
 
 >>> STORY-GUIDE  US-SSA-E02-S03 - Single full pass
@@ -26,16 +28,19 @@ Assumptions:   -
 <<< STORY-GUIDE
 """
 
-import hashlib
+import logging
 
 from jsonschema import Draft202012Validator
 
-from ssa import errors
+from ssa import determinism, errors
 from ssa.config import load_settings
 from ssa.errors import SsaError
 from ssa.llm import LocalModel
 from ssa.response import build_succeeded
 
+logger = logging.getLogger(__name__)
+
+TEMPLATE_VERSION = "scenes-v1"
 WORDS_PER_SECOND = 2.5
 MIN_SCENE_S = 2.0
 MAX_PROMPT_CHARS = 600
@@ -91,24 +96,20 @@ def analyze(request, model=None) -> dict:
     environment settings).
     Returns: the succeeded response dict (schema-valid).
     Fails with: SsaError from settings and the model (MODEL_NOT_CONFIGURED, REMOTE_LLM_NOT_ALLOWED,
-    INVALID_CONFIG, MODEL_NOT_FOUND, MODEL_INFERENCE_FAILED), MODEL_OUTPUT_INVALID when the answer
+    INVALID_CONFIG, MODEL_NOT_FOUND, MODEL_INFERENCE_FAILED), DETERMINISM_CONFIG_INVALID (no
+    request seed and no valid SSA_SEED_SECRET), MODEL_OUTPUT_INVALID when the answer
     has no usable scene, SCHEMA_VALIDATION_FAILED from the response check.
     """
+    secret = None if request.seed is not None else determinism.load_seed_secret()
+    base_seed = determinism.master_seed(request.seed, request.job_id, secret) % SEED_SPACE
     if model is None:
         model = LocalModel(load_settings())
-    base_seed = _base_seed(request)
+    logger.info("analyze job_id=%s template_version=%s", request.job_id, TEMPLATE_VERSION)
     answer = model.generate_json(PROMPT_TEMPLATE.format(text=request.text), base_seed, DRAFT_SCHEMA)
     drafts = _clean_drafts(answer)
     scenes = [_scene(index, draft, base_seed) for index, draft in enumerate(drafts)]
     total = round(sum(scene["duration_s"] for scene in scenes), 3)
     return build_succeeded(request, scenes, total)
-
-
-def _base_seed(request) -> int:
-    if request.seed is not None:
-        return request.seed % SEED_SPACE
-    digest = hashlib.sha256(request.job_id.encode("utf-8")).digest()
-    return int.from_bytes(digest[:4], "big")
 
 
 def _clean_drafts(answer) -> list[dict]:
