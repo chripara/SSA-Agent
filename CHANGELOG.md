@@ -5,6 +5,7 @@ All notable changes are listed here (Keep a Changelog style).
 ## Unreleased
 
 ### Added
+- US-SSA-E03-S03: no request field can set scene boundaries; unknown fields are now refused at every level of the request (`UNKNOWN_FIELD`).
 - US-SSA-E01-S02: non-English script text is rejected with `NON_ENGLISH_TEXT` (offline rule: script share and function words); English with foreign names or a short quote passes.
 - US-SSA-E06-S02: determinism: canonical JSON and output hash, master seed from the request or HMAC of the job id with `SSA_SEED_SECRET` (`DETERMINISM_CONFIG_INVALID` when neither exists), versioned prompt template in the logs, one warm-up model call against the cold-start difference.
 - US-SSA-E01-S01: first end-to-end analysis: `ssa analyze` asks the local model for scenes once and prints a schema-valid succeeded response; the response is validated before printing (`SCHEMA_VALIDATION_FAILED`), unusable model answers give `MODEL_OUTPUT_INVALID`.
