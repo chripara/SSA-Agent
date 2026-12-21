@@ -25,7 +25,7 @@ flowchart LR
 | Validation | JSON Schema files + one validator function | §7.1 is a normative schema; schema stays the single source | Hand-written checks per field |
 | Domain data | Frozen dataclasses (`Request`, `Scene`) | Typed, immutable, simple | Pydantic (extra dependency) |
 | Engines | Plain module functions (`segment`, `refine_prompt` ...) | One way per job, easy to read | Strategy classes |
-| LLM access | One adapter module `llm.py` with a `LocalModel` wrapper | Single place for the third-party runtime | Calling the runtime everywhere |
+| LLM access | One adapter module `llm.py` with a `LocalModel` wrapper over Ollama's HTTP API on loopback (stdlib urllib, proxies ignored) | Single place for the third-party runtime; Blackwell support without a custom build | in-process llama-cpp-python |
 | Errors | `SsaError(code, message, pointer)`; codes as constants in `errors.py`, table in `docs/error-codes.md` | codes in one place | Exception class per code |
 | Configuration | `config.py` reads environment variables with defaults | Model path and secret are deployment data | Config files |
 | Logging | stdlib `logging` to stderr | stdout carries only the response (E06-S03) | Log files |
@@ -40,7 +40,7 @@ flowchart LR
 | Errors | raise `SsaError`; only `cli.py` turns it into a failed response and exit code | `raise SsaError(INVALID_JOB_ID, "job_id too short", "/job_id")` |
 | Exit codes | 0 succeeded, 2 rejected request, 1 failed analysis (including `INTERNAL_ERROR`) | - |
 | Data flow | dicts only at the edges (JSON in/out); dataclasses inside | `Request.text` |
-| Configuration | env vars `SSA_MODEL_PATH`, `SSA_MODEL_ID`, `SSA_SEED_SECRET` | - |
+| Configuration | env vars `SSA_MODEL_ID`, `SSA_OLLAMA_URL`, `SSA_LLM_TIMEOUT_S`, later `SSA_SEED_SECRET` | - |
 | Logging | `logging.getLogger(__name__)`, stderr, never the script text or the secret | - |
 | Tests | `tests/test_<module>.py`, test name = behaviour, parametrize variants | `test_rejects_job_id_with_space` |
 | JSON | UTF-8, sorted keys, no insignificant whitespace for canonical output; pretty only with `--pretty` | - |
@@ -71,8 +71,8 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03 | yes | real |
 | `src/ssa/schemas/response.schema.json` | schema | envelope SRS-A §7.2, scene fields newer SRS §7 | E05-S01, E01-S01 | yes | real |
 | `src/ssa/language.py` | engine | English detection | E01-S02 | no | stub |
-| `src/ssa/config.py` | config | env settings | E01-S03, E06-S02 | yes | stub |
-| `src/ssa/llm.py` | adapter | local model wrapper, seeded decoding | E01-S03, E01-S01, E06-S02 | yes | stub |
+| `src/ssa/config.py` | config | env settings, loopback check | E01-S03, E06-S02 | yes | real |
+| `src/ssa/llm.py` | adapter | Ollama client, seeded JSON generation | E01-S03, E01-S01, E06-S02 | yes | real |
 | `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | stub |
 | `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | stub |
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | stub |
@@ -95,3 +95,4 @@ None yet.
 - R1: `options` lives inside `input` as in SRS-A §7.1.
 - R2: error codes follow the newer SRS `.md` §9 plus one code per validation case, documented in `docs/error-codes.md` (Q-1 answer).
 - E05-S01: response scene fields follow the newer SRS §7; controlnet, lora and keyframes are objects; seed is 32-bit to fit img-engine (Q-18 answered).
+- E01-S03: local LLM through the installed Ollama on loopback; no in-process runtime (A-5 revised).

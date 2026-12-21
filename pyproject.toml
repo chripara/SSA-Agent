@@ -29,7 +29,8 @@ ssa = ["schemas/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not ollama'"
+markers = ["ollama: needs the local Ollama runtime and SSA_MODEL_ID (opt-in: pytest -m ollama)"]
 
 [tool.ruff]
 line-length = 100

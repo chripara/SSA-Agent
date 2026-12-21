@@ -48,7 +48,7 @@ graph LR
 |---|---|---|---|---|---|---|
 | 1 | US-SSA-E02-S01 | JSON input contract | - | walking skeleton: CLI in, validated request, JSON error out | no | in-review |
 | 2 | US-SSA-E05-S01 | Schema fields | E02-S01 | foundation: response shapes | no | in-review |
-| 3 | US-SSA-E01-S03 | Local LLM only | - | foundation: model adapter | yes | todo |
+| 3 | US-SSA-E01-S03 | Local LLM only | - | foundation: model adapter | yes | in-review |
 | 4 | US-SSA-E01-S01 | Scene list + prompts | E05-S01, E01-S03 | first end-to-end result | no | todo |
 | 5 | US-SSA-E06-S02 | Determinism | E01-S01 | risk: harness needed by all later stories | no | todo |
 | 6 | US-SSA-E01-S02 | English only | E02-S01 | value: input rule | yes | todo |
