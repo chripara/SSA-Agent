@@ -69,7 +69,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/request.py` | service | parse, validate, normalize -> `Request` | E02-S01, E01-S02 | no | real (E02-S01 part) |
 | `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | real (`normalize_text`) |
 | `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03 | yes | real |
-| `src/ssa/schemas/response.schema.json` | schema | SRS-A §7.2 refined | E05-S01, E01-S01 | yes | stub |
+| `src/ssa/schemas/response.schema.json` | schema | envelope SRS-A §7.2, scene fields newer SRS §7 | E05-S01, E01-S01 | yes | real |
 | `src/ssa/language.py` | engine | English detection | E01-S02 | no | stub |
 | `src/ssa/config.py` | config | env settings | E01-S03, E06-S02 | yes | stub |
 | `src/ssa/llm.py` | adapter | local model wrapper, seeded decoding | E01-S03, E01-S01, E06-S02 | yes | stub |
@@ -83,6 +83,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | stub |
 | `docs/error-codes.md` | document | error code table | E02-S01 (creates), all later codes | yes | real |
 | `tools/benchmark.py` | tool | timing and memory | E06-S01 | no | stub |
+| `tests/fixtures/contracts/img-engine-generate-request.schema.json` | test fixture | img-engine request contract (generated, pinned commit) | E05-S01 | no | real |
 | `tests/test_*.py` | tests | one stub per criterion | per module | - | stub |
 
 ## Deliberate duplications
@@ -93,3 +94,4 @@ None yet.
 - R1: CLI only, synchronous (A-2, Q-3).
 - R1: `options` lives inside `input` as in SRS-A §7.1.
 - R2: error codes follow the newer SRS `.md` §9 plus one code per validation case, documented in `docs/error-codes.md` (Q-1 answer).
+- E05-S01: response scene fields follow the newer SRS §7; controlnet, lora and keyframes are objects; seed is 32-bit to fit img-engine (Q-18 answered).

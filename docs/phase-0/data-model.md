@@ -21,8 +21,9 @@ erDiagram
 | Request | `schema_version` (str `^1\.0\.\d+$`), `job_id` (str 8-64, `[A-Za-z0-9_-]`), `request_type` (`analyze_script`), `input` | `additionalProperties: false` | §7.1, §7.3 |
 | ScriptDocument | `text` (str) | non-empty after Unicode trim, else `EMPTY_SCRIPT` | §7.3, Q-1 |
 | Options | `language` (`en`), `determinism.seed` (int) | optional | §7.1 |
-| Response | `schema_version`, `job_id`, `status` (`succeeded`/`failed` in v1), `output`, `error` | `succeeded` implies full scene list | §7.2, §10 |
-| Scene | `scene_id`, `scene_order`, `duration_seconds`, `priority_weight`, `location`, `characters[]`, `actions`, `refined_visual_prompt`, `style_tags[]`, `camera_cues`, `seeds{strategy,value}`, `controlnet{}`, `lora[]`, `keyframes[]` | see story criteria | §7.2 |
+| Response | `schema_version`, `job_id`, `status` (`succeeded`/`failed` in v1), `output`, `error` | `succeeded` requires `output` and no `error`; `failed` requires `error` and no `output` | §7.2 |
+| Output | `total_duration_s` (> 0), `scenes[]` (>= 1) | | newer SRS §7 |
+| Scene | `index` (int >= 0), `duration_s` (> 0), `weight`, `location`, `characters[]`, `actions[]`, `camera_cues[]`, `style_cues[]`, `seed` (0..2^32-1), `controlnet{type, strength}`, `lora{name, strength}`, `keyframes{start, end}`, `prompt` (1-600) | all required; ranges fit img-engine `GenerateRequest` | newer SRS §7, US-SSA-E05-S01 |
 | Error | `code`, `message` | codes from the newer SRS §9 plus one per validation case (`docs/error-codes.md`) | §7.2, Q-1 |
 
 Internal dataclasses *inf*: `Request(schema_version, job_id, text, language, seed)`; `Scene` mirroring the scene fields.

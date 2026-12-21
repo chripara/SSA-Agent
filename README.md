@@ -5,6 +5,7 @@ An offline Python command-line tool that turns a full English script, wrapped in
 
 ## What it does now
 - Inputs: `ssa analyze <request.json>` validates the request against the contract and normalizes the script text; invalid requests get a failed response with an error code ([`docs/error-codes.md`](docs/error-codes.md)) ([US-SSA-E02-S01](stories/EPICS_AND_STORIES.md)).
+- Output contract: `src/ssa/schemas/response.schema.json` defines every scene field and is checked against img-engine's request ([US-SSA-E05-S01](stories/EPICS_AND_STORIES.md)).
 
 The analysis itself is not built yet; see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
 

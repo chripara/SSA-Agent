@@ -31,10 +31,10 @@
 | Q-9 | Boundary tolerance for golden tests: exact or ±1 sentence? | E03-S02 | ±1 sentence | |
 | Q-10 | "Prompts tied to duration": how? | E04-S01 | Prompt length band scales with duration band | |
 | Q-11 | User-supplied style tags: request field and rule (replace, merge, allowed values)? | Q D3 says user may give tags; §7.1 has no field | Add `input.options.style_tags`; merge, user tags first | |
-| Q-12 | Image engine input schema available, or use a stub? | E05-S01 criterion | Stub until the engine exists | |
+| Q-12 | Image engine input schema available, or use a stub? | E05-S01 criterion | Stub until the engine exists | img-engine exists (chripara/img-engine): contract test against its GenerateRequest schema (answered with US-SSA-E05-S01). |
 | Q-13 | Duration model constants: words per second and D_MIN? | §8.4 | 2.5 words/s, D_MIN 2 s | |
 | Q-14 | Meaning and scale of `priority_weight`? | E05-S03 | Importance in (0,1] | |
 | Q-15 | Benchmark thresholds T_PROC and T_MEM? | E06-S01 | 300 s, 16 GB until measured | |
 | Q-16 | Determinism scope: same machine only, or across machines/GPUs? | E06-S02 | Same machine, model file, runtime and settings | |
 | Q-17 | Seed when the request has none: derive with `SSA_SEED_SECRET` (§9.1) or require a seed? | E06-S02 | Derive; secret is config, never logged | |
-| Q-18 | Response field names: SRS-A §7.2 (`duration_seconds`, `refined_visual_prompt`, `camera_cues` string, `seeds{}`) or the newer .md §7 (`duration_s`, `prompt`, `camera_cues[]`, `seed`)? | Q-1 was answered for error codes only; needed by E05-S01 | Newer .md, consistent with the error-code answer | |
+| Q-18 | Response field names: SRS-A §7.2 (`duration_seconds`, `refined_visual_prompt`, `camera_cues` string, `seeds{}`) or the newer .md §7 (`duration_s`, `prompt`, `camera_cues[]`, `seed`)? | Q-1 was answered for error codes only; needed by E05-S01 | Newer .md, consistent with the error-code answer | Newer .md; controlnet, lora, keyframes as one JSON object each (answered with US-SSA-E05-S01). |
