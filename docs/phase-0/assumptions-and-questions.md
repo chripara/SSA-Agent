@@ -15,7 +15,7 @@
 | A-5 | Local LLM runs in-process through llama.cpp (GGUF). | E01-S03 | high |
 | A-6 | "No maximum length" = measured, documented supported size, with deterministic internal chunking. | E02-S02 | medium |
 | A-7 | Target environment = the development machine. | all | medium |
-| A-8 | A failed response for a rejected request still echoes `schema_version` and `job_id` when they could be read, otherwise `"1.0.0"` and `""`. | E02-S01 | low |
+| A-8 | A failed response echoes `job_id` when it is a string in the request, otherwise `""`; `schema_version` is the response contract version `1.0.0` (revised by US-SSA-E02-S01). | E02-S01 | low |
 
 ## Questionnaire
 | Q-id | Question | Context | Recommended answer | User's answer |

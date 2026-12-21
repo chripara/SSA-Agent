@@ -46,7 +46,7 @@ graph LR
 ## Build order
 | Order | Story | Title | Depends on | Reason | Parallel-safe | Status |
 |---|---|---|---|---|---|---|
-| 1 | US-SSA-E02-S01 | JSON input contract | - | walking skeleton: CLI in, validated request, JSON error out | no | todo |
+| 1 | US-SSA-E02-S01 | JSON input contract | - | walking skeleton: CLI in, validated request, JSON error out | no | in-review |
 | 2 | US-SSA-E05-S01 | Schema fields | E02-S01 | foundation: response shapes | no | todo |
 | 3 | US-SSA-E01-S03 | Local LLM only | - | foundation: model adapter | yes | todo |
 | 4 | US-SSA-E01-S01 | Scene list + prompts | E05-S01, E01-S03 | first end-to-end result | no | todo |
