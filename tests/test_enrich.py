@@ -210,3 +210,16 @@ def test_user_tags_are_merged_and_sorted():
     assert tags == sorted(set(tags))
     assert {"noir", "night", "cinematic", "exterior"} <= set(tags)
     assert tags.count("night") == 1
+
+
+def test_lead_does_not_put_a_name_in_front_of_an_action_that_starts_with_another():
+    """Fix (found in the ref-01 output): no 'Tomas Nadia coils ...'."""
+    text = refine_prompt(
+        draft(
+            "An older fisherwoman coils rope at a foggy harbor.",
+            characters=("Nadia", "Tomas"),
+            actions=("Nadia coils a wet rope on her boat",),
+        ),
+        20.0,
+    )
+    assert text.startswith("Nadia coils a wet rope on her boat at the harbor pier.")

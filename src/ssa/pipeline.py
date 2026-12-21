@@ -63,11 +63,18 @@ def analyze(request, model=None) -> dict:
     """
     secret = None if request.seed is not None else determinism.load_seed_secret()
     base_seed = determinism.master_seed(request.seed, request.job_id, secret) % SEED_SPACE
+    samples = 1
     if model is None:
-        model = LocalModel(load_settings())
-    logger.info("analyze job_id=%s template_version=%s", request.job_id, TEMPLATE_VERSION)
+        settings = load_settings()
+        model, samples = LocalModel(settings), settings.samples
+    logger.info(
+        "analyze job_id=%s template_version=%s samples=%d",
+        request.job_id,
+        TEMPLATE_VERSION,
+        samples,
+    )
     sentences = split_sentences(request.text)
-    drafts = segment(sentences, model, base_seed)
+    drafts = segment(sentences, model, base_seed, samples)
     _check_full_coverage(drafts, len(sentences))
     per_scene, total = durations([len(draft["source_text"].split()) for draft in drafts])
     for draft, seconds in zip(drafts, per_scene, strict=True):

@@ -26,6 +26,18 @@ class FakeModel:
         return copy.deepcopy(self.answer)
 
 
+class SamplingModel:
+    """Returns answers[i] for the i-th call and records whether sampling was asked for."""
+
+    def __init__(self, answers):
+        self.answers = answers
+        self.calls = []
+
+    def generate_json(self, prompt, seed, schema=None, sample=False):
+        self.calls.append((seed, sample))
+        return copy.deepcopy(self.answers[len(self.calls) - 1])
+
+
 def entry(first, location=None, characters=("A",), change="location"):
     return {
         "first_sentence": first,
@@ -196,9 +208,56 @@ def test_golden_boundaries(name):
     sentences = split_sentences(
         normalize_text((ANNOTATED / f"{name}.txt").read_text(encoding="utf-8"))
     )
+    settings = load_settings()  # SSA_SAMPLES > 1 runs the vote
     found = [
-        d["first_sentence"] for d in segment.segment(sentences, LocalModel(load_settings()), seed=7)
+        d["first_sentence"]
+        for d in segment.segment(sentences, LocalModel(settings), seed=7, samples=settings.samples)
     ]
     expected = annotated()[name]
     assert len(found) == len(expected), (found, expected)
     assert all(abs(f - e) <= 1 for f, e in zip(found, expected, strict=True)), (found, expected)
+
+
+def test_one_sample_keeps_the_single_greedy_call():
+    """Sampling vote: N=1 is today's behaviour, one call without sampling."""
+    model = FakeModel({"scenes": [entry(0), entry(5)]})
+    assert spans(segment.segment(SENTENCES, model, seed=7, samples=1)) == [(0, 4), (5, 9)]
+    assert len(model.calls) == 1
+
+
+def test_majority_of_samples_decides_the_starts():
+    """Sampling vote: a start proposed by only one of three samples is dropped."""
+    model = SamplingModel(
+        [
+            {"scenes": [entry(0), entry(3), entry(6)]},
+            {"scenes": [entry(0), entry(6)]},
+            {"scenes": [entry(0), entry(4), entry(6)]},
+        ]
+    )
+    drafts = segment.segment(SENTENCES, model, seed=7, samples=3)
+    assert spans(drafts) == [(0, 5), (6, 9)]
+    assert model.calls == [(7, True), (8, True), (9, True)]
+
+
+def test_kept_start_takes_its_fields_from_the_first_sample_that_has_it():
+    model = SamplingModel(
+        [
+            {"scenes": [entry(0), entry(5, location="dock")]},
+            {"scenes": [entry(0), entry(5, location="pier")]},
+            {"scenes": [entry(0)]},
+        ]
+    )
+    drafts = segment.segment(SENTENCES, model, seed=1, samples=3)
+    assert drafts[1]["location"] == "dock"
+
+
+def test_no_majority_falls_back_to_the_first_sample_opening():
+    model = SamplingModel([{"scenes": [entry(2)]}, {"scenes": [entry(4)]}, {"scenes": [entry(6)]}])
+    assert spans(segment.segment(SENTENCES, model, seed=1, samples=3)) == [(0, 9)]
+
+
+def test_an_unusable_sample_fails_the_run():
+    model = SamplingModel([{"scenes": [entry(0)]}, {"scenes": []}, {"scenes": [entry(0)]}])
+    with pytest.raises(SsaError) as info:
+        segment.segment(SENTENCES, model, seed=1, samples=3)
+    assert info.value.code == errors.MODEL_OUTPUT_INVALID
