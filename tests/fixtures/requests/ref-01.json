@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "job_id": "ref-01-run",
+  "request_type": "analyze_script",
+  "input": {
+    "script_document": {
+      "text": "EXT. HARBOR PIER - DAWN\n\nFog rolls over the water. NADIA, a fisherwoman in her sixties, coils a wet rope on the deck of a small blue boat. Gulls circle above the masts.\n\nTOMAS, her grandson, runs down the pier with a paper bag of bread.\n\nTOMAS\nYou forgot breakfast again.\n\nNadia smiles, takes the bag and tosses him the rope.\n\nINT. BOAT CABIN - MORNING\n\nA cramped cabin lit by a single lamp. Nadia spreads an old sea chart on the table and taps a spot far from the coast. Tomas leans in, frowning.\n\nNADIA\nThe storm will pass by noon. We go out there.\n\nEXT. OPEN SEA - NOON\n\nThe boat cuts through grey waves. Tomas hauls the net while Nadia steers, rain streaming down her face. The net comes up heavy and silver with fish.\n"
+    },
+    "options": {
+      "language": "en",
+      "determinism": {
+        "seed": 20261210
+      }
+    }
+  }
+}

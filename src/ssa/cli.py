@@ -4,15 +4,8 @@ Command-line entry point: `ssa analyze <request.json>` (SRS-A §11.1 CLI binding
 Reads one request file and prints exactly one response JSON line on stdout. Exit codes: 0
 succeeded, 2 request rejected (SsaError from request loading), 1 analysis failed. Any unexpected
 exception during analysis is reported as INTERNAL_ERROR instead of a traceback, so stdout always
-holds one JSON document. Until US-SSA-E01-S01 the analysis is a stub, so a valid request ends with
-INTERNAL_ERROR.
-
->>> STORY-GUIDE  US-SSA-E01-S01 - Scene list + prompts
-Purpose:       run the pipeline on the validated request and print the succeeded response.
-Build:         call pipeline.analyze(request) and response.serialize.
-Collaborates:  pipeline.py, response.py.
-Tests:         tests/test_cli.py::test_prints_succeeded_response.
-<<< STORY-GUIDE
+holds one JSON document. A valid request runs the analysis (ssa.pipeline, US-SSA-E01-S01), which
+needs the local model settings (SSA_MODEL_ID) and prints the succeeded response.
 
 >>> STORY-GUIDE  US-SSA-E06-S03 - JSON-only I/O
 Purpose:       guarantee stdout carries only the response JSON; logs go to stderr.

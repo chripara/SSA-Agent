@@ -64,7 +64,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 |---|---|---|---|---|---|
 | `pyproject.toml` | setup | package, pinned versions, pytest and ruff config | all | yes | real |
 | `src/ssa/__init__.py` | package | version string | all | yes | real |
-| `src/ssa/cli.py` | entry | `ssa analyze <file>`; prints response; exit codes | E02-S01, E01-S01, E06-S03 | yes | real (E02-S01 part) |
+| `src/ssa/cli.py` | entry | `ssa analyze <file>`; prints response; exit codes | E02-S01, E01-S01, E06-S03 | yes | real (E02-S01, E01-S01 parts) |
 | `src/ssa/errors.py` | errors | `SsaError`, error codes (table in `docs/error-codes.md`) | E02-S01 (creates), all | yes | real |
 | `src/ssa/request.py` | service | parse, validate, normalize -> `Request` | E02-S01, E01-S02 | no | real (E02-S01 part) |
 | `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | real (`normalize_text`) |
@@ -79,10 +79,11 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | stub |
 | `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | stub |
 | `src/ssa/determinism.py` | helper | seed derivation, canonical JSON | E06-S02, E01-S01 | yes | stub |
-| `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | real (`build_failed`, `serialize`) |
-| `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | stub |
+| `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | real |
+| `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | real (thin slice) |
 | `docs/error-codes.md` | document | error code table | E02-S01 (creates), all later codes | yes | real |
 | `tools/benchmark.py` | tool | timing and memory | E06-S01 | no | stub |
+| `tests/fixtures/scripts/ref-01.txt`, `ref-01.model-answer.json`, `requests/ref-01.json` | test fixture | reference script, fake model answer, request | E01-S01 | no | real |
 | `tests/fixtures/contracts/img-engine-generate-request.schema.json` | test fixture | img-engine request contract (generated, pinned commit) | E05-S01 | no | real |
 | `tests/test_*.py` | tests | one stub per criterion | per module | - | stub |
 
@@ -96,3 +97,4 @@ None yet.
 - R2: error codes follow the newer SRS `.md` §9 plus one code per validation case, documented in `docs/error-codes.md` (Q-1 answer).
 - E05-S01: response scene fields follow the newer SRS §7; controlnet, lora and keyframes are objects; seed is 32-bit to fit img-engine (Q-18 answered).
 - E01-S03: local LLM through the installed Ollama on loopback; no in-process runtime (A-5 revised).
+- E01-S01: the thin slice asks the model once for scene drafts inside `pipeline.py` (location, characters, actions, prompt, source passage) and fills the other fields by fixed rules; `segment.py` and `enrich.py` stay stubs and take over this work in E03 and E04. New codes `MODEL_OUTPUT_INVALID` and `SCHEMA_VALIDATION_FAILED`.

@@ -10,7 +10,6 @@ docs/error-codes.md; a new code is added here and there in the same commit.
 Purpose:       each later story adds the code it raises, in the same style, and documents it in docs/error-codes.md:
                segmentation failure (E03-S01), duration reconcile (E05-S02),
                prompt failure (E04-S01), camera continuity (E04-S02), determinism config (E06-S02), style tag policy (E04-S03),
-               SCHEMA_VALIDATION_FAILED for the response gate (E01-S01), INTERNAL_ERROR for unexpected failures.
 Assumptions:   detected non-English code is open (Q-7).
 <<< STORY-GUIDE
 """
@@ -30,6 +29,8 @@ REMOTE_LLM_NOT_ALLOWED = "REMOTE_LLM_NOT_ALLOWED"
 INVALID_CONFIG = "INVALID_CONFIG"
 MODEL_NOT_FOUND = "MODEL_NOT_FOUND"
 MODEL_INFERENCE_FAILED = "MODEL_INFERENCE_FAILED"
+MODEL_OUTPUT_INVALID = "MODEL_OUTPUT_INVALID"
+SCHEMA_VALIDATION_FAILED = "SCHEMA_VALIDATION_FAILED"
 
 
 class SsaError(Exception):

@@ -18,7 +18,7 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 ## Analysis, exit code 1
 | Code | When | Client action |
 |---|---|---|
-| `INTERNAL_ERROR` | an unexpected failure during analysis; until US-SSA-E01-S01 every valid request ends here because the analysis is not built yet | report it with the `job_id` |
+| `INTERNAL_ERROR` | an unexpected failure during analysis | report it with the `job_id` |
 
 ## Configuration and local model (US-SSA-E01-S03), exit code 1
 | Code | When | Client action |
@@ -29,4 +29,10 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 | `MODEL_NOT_FOUND` | the local runtime answers 404 for the model | `ollama pull <model>` or change `SSA_MODEL_ID` |
 | `MODEL_INFERENCE_FAILED` | runtime not reachable, timeout, HTTP error, or the answer is not JSON | start Ollama; retry; check the GPU |
 
-Later stories add their codes here (model, segmentation, durations, prompts, camera continuity, determinism configuration, style tags, response schema gate).
+## Analysis (US-SSA-E01-S01), exit code 1
+| Code | When | Client action |
+|---|---|---|
+| `MODEL_OUTPUT_INVALID` | the local model's answer has no scene list in the expected shape, or a scene with no content | retry; try another model; report the script |
+| `SCHEMA_VALIDATION_FAILED` | the response the analyzer built breaks `response.schema.json`; it is never printed (NFR-005) | report it with the `job_id`; this is a defect |
+
+Later stories add their codes here (segmentation, durations, prompts, camera continuity, determinism configuration, style tags).
