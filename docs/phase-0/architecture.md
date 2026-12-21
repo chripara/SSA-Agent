@@ -70,7 +70,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | real (`normalize_text`) |
 | `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03 | yes | real |
 | `src/ssa/schemas/response.schema.json` | schema | envelope SRS-A §7.2, scene fields newer SRS §7 | E05-S01, E01-S01 | yes | real |
-| `src/ssa/language.py` | engine | English detection | E01-S02 | no | stub |
+| `src/ssa/language.py` | engine | English detection | E01-S02 | no | real |
 | `src/ssa/config.py` | config | env settings, loopback check | E01-S03, E06-S02 | yes | real |
 | `src/ssa/llm.py` | adapter | Ollama client, seeded JSON generation | E01-S03, E01-S01, E06-S02 | yes | real |
 | `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | stub |
@@ -99,3 +99,4 @@ None yet.
 - E01-S03: local LLM through the installed Ollama on loopback; no in-process runtime (A-5 revised).
 - E01-S01: the thin slice asks the model once for scene drafts inside `pipeline.py` (location, characters, actions, prompt, source passage) and fills the other fields by fixed rules; `segment.py` and `enrich.py` stay stubs and take over this work in E03 and E04. New codes `MODEL_OUTPUT_INVALID` and `SCHEMA_VALIDATION_FAILED`.
 - E06-S02: guarantee is same machine, model digest, Ollama version, template version and settings; canonical JSON in `determinism.py`; master seed from the request or HMAC-SHA256(`SSA_SEED_SECRET`, job_id); one warm-up call per model instance (Q-16, Q-17 answered).
+- E01-S02: detected non-English text gets its own code `NON_ENGLISH_TEXT` (owner rule: one code per case); offline rule on script share and function words, no dependency (Q-7 answered).

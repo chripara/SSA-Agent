@@ -11,15 +11,9 @@ How it works:
      Unicode trim (the schema cannot trim).
   3. Map each violation to a code by its field and keyword, then report the one with the highest
      priority (ERROR_PRIORITY), ties broken by JSON Pointer, so the same input always gives the same error.
-  4. Build Request with the text normalized by text.normalize_text.
-
->>> STORY-GUIDE  US-SSA-E01-S02 - English only
-Purpose:       reject text that is not English after validation.
-Build:         call language.is_english(text) and raise SsaError with the agreed code (Q-7).
-Collaborates:  language.py.
-Tests:         tests/test_language.py.
-Assumptions:   Q-7.
-<<< STORY-GUIDE
+  4. Normalize the text (text.normalize_text) and reject it with NON_ENGLISH_TEXT when
+     language.is_english says it is not English (US-SSA-E01-S02).
+  5. Build Request with the normalized text.
 """
 
 import json
@@ -32,6 +26,7 @@ from jsonschema import Draft202012Validator, ValidationError
 
 from ssa import errors
 from ssa.errors import SsaError
+from ssa.language import is_english
 from ssa.text import normalize_text
 
 ERROR_PRIORITY = (
@@ -95,7 +90,8 @@ def parse_request(raw: str) -> Request:
     and seed (None when omitted).
     Fails with: SsaError with one code (docs/error-codes.md) and the JSON Pointer of the field:
     INVALID_JSON, MISSING_FIELD, UNKNOWN_FIELD, INVALID_SCHEMA_VERSION, INVALID_REQUEST_TYPE,
-    INVALID_JOB_ID, EMPTY_SCRIPT, UNSUPPORTED_LANGUAGE, INVALID_INPUT.
+    INVALID_JOB_ID, EMPTY_SCRIPT, UNSUPPORTED_LANGUAGE, INVALID_INPUT (schema checks, by priority),
+    then NON_ENGLISH_TEXT when the normalized text is not English (ssa.language).
     """
     try:
         data = json.loads(raw)
@@ -113,12 +109,16 @@ def parse_request(raw: str) -> Request:
     if violations:
         code, pointer, reason = min(violations, key=lambda v: (ERROR_PRIORITY.index(v[0]), v[1]))
         raise SsaError(code, f"{pointer or '/'}: {reason}", pointer)
+    normalized = normalize_text(text)
+    if not is_english(normalized):
+        pointer = _pointer(TEXT_PATH)
+        raise SsaError(errors.NON_ENGLISH_TEXT, f"{pointer}: text is not English", pointer)
     options = data["input"].get("options", {})
     seed = options.get("determinism", {}).get("seed")
     return Request(
         schema_version=data["schema_version"],
         job_id=data["job_id"],
-        text=normalize_text(text),
+        text=normalized,
         language=options.get("language", "en"),
         seed=None if seed is None else int(seed),
     )

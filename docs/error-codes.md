@@ -14,6 +14,7 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 | 6 | `EMPTY_SCRIPT` | `text` is empty or only whitespace (any Unicode whitespace) | `"  \n\t"` | provide script text |
 | 7 | `UNSUPPORTED_LANGUAGE` | `input.options.language` is not `en` | `"el"` | send English scripts with `en` |
 | 8 | `INVALID_INPUT` | any other violation: wrong type (root not an object, `text` not a string, `seed` not an integer), unreadable file | `"seed": "abc"` | fix the field named in the message |
+| after schema | `NON_ENGLISH_TEXT` | the request is valid but the normalized text is not English (US-SSA-E01-S02; rule in `src/ssa/language.py`) | a Spanish script | send an English script |
 
 ## Analysis, exit code 1
 | Code | When | Client action |

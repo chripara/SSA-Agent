@@ -32,7 +32,7 @@ Break full English scripts into scenes with structured JSON; local LLM only; det
 
 - **priority_weight:** 95 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** pipeline engineer,
 - **I want** monolingual pipeline in v1.
