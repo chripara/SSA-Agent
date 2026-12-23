@@ -8,6 +8,7 @@ All notable changes are listed here (Keep a Changelog style).
 - US-SSA-E06-S02 (second run): repeat runs could differ because Ollama answers a repeated prompt from its cache; every model call is now preceded by a priming call with the same prompt (`num_predict` 1), replacing the one-off warm-up.
 
 ### Added
+- US-SSA-E02-S03: one request returns the full scene list; a response is `succeeded` only when the scenes cover every sentence exactly once, otherwise `SEGMENTATION_FAILED`.
 - US-SSA-E03-S02: scenery-based boundaries (location, character set, action change; sluglines always start a scene; no split without a change); five annotated scripts and an opt-in golden test. Release note: tau_loc = exact match of normalized location labels, and inside a slugline block the slugline decides the location; a cast change needs a new name (omitted names are not exits); prompt template `segment-v2`.
 - US-SSA-E03-S01: fixed sentence splitter; the model proposes scene starts and the code builds contiguous scenes, so every sentence is in exactly one scene with no cap; scenes report `source_span`; `SEGMENTATION_FAILED` for text without sentences.
 - US-SSA-E03-S03: no request field can set scene boundaries; unknown fields are now refused at every level of the request (`UNKNOWN_FIELD`).

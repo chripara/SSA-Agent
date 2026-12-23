@@ -1,10 +1,4 @@
-"""Tests for the analysis pipeline (US-SSA-E01-S01 thin slice) with a fake local model.
-
->>> STORY-GUIDE  US-SSA-E02-S03 - test stubs
-Purpose:       one stub per criterion; the implementing story replaces the skip with the real test.
-Tests:         test_no_partial_success
-<<< STORY-GUIDE
-"""
+"""Tests for the analysis pipeline (US-SSA-E01-S01 thin slice, US-SSA-E02-S03 single full pass) with a fake local model."""
 
 import copy
 import json
@@ -17,6 +11,7 @@ from jsonschema import Draft202012Validator
 from ssa import errors, pipeline, segment
 from ssa.errors import SsaError
 from ssa.request import load_request
+from ssa.text import split_sentences
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SCHEMA = json.loads(
@@ -155,9 +150,43 @@ def test_scene_with_no_content_takes_its_prompt_from_the_script():
     assert len(scene["prompt"]) <= 600
 
 
-@pytest.mark.skip(reason="US-SSA-E02-S03 not implemented")
-def test_no_partial_success():
-    """US-SSA-E02-S03 I3."""
+def test_one_request_yields_the_full_scene_list():
+    """US-SSA-E02-S03 C1, I1: the scenes of one response cover every sentence of the script."""
+    scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]
+    covered = [
+        i
+        for s in scenes
+        for i in range(s["source_span"]["first_sentence"], s["source_span"]["last_sentence"] + 1)
+    ]
+    assert covered == list(range(len(split_sentences(ref01().text))))
+
+
+@pytest.mark.parametrize(
+    "spans",
+    [[(0, 5), (7, 18)], [(0, 9), (8, 18)], [(0, 10)], [(1, 18)], [(5, 18), (0, 4)]],
+    ids=["gap", "overlap", "short", "late-start", "out-of-order"],
+)
+def test_no_partial_success(monkeypatch, spans):
+    """US-SSA-E02-S03 I3: succeeded only with the complete list; otherwise SEGMENTATION_FAILED."""
+
+    def broken(sentences, model, seed):
+        return [
+            {
+                "first_sentence": a,
+                "last_sentence": b,
+                "source_text": "x",
+                "location": "l",
+                "characters": [],
+                "actions": [],
+                "prompt": "p",
+            }
+            for a, b in spans
+        ]
+
+    monkeypatch.setattr(pipeline, "segment", broken)
+    with pytest.raises(SsaError) as info:
+        pipeline.analyze(ref01(), model=FakeModel(ANSWER))
+    assert info.value.code == errors.SEGMENTATION_FAILED
 
 
 @pytest.mark.ollama

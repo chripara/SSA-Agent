@@ -39,7 +39,7 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 ## Segmentation (US-SSA-E03-S01), exit code 1
 | Code | When | Client action |
 |---|---|---|
-| `SEGMENTATION_FAILED` | the normalized text has no sentence to assign (for example only punctuation) | send a script with text |
+| `SEGMENTATION_FAILED` | the normalized text has no sentence to assign (for example only punctuation), or the scenes would not cover every sentence exactly once (US-SSA-E02-S03: no partial result) | send a script with text; otherwise report it with the `job_id` |
 
 ## Determinism (US-SSA-E06-S02), exit code 1
 | Code | When | Client action |
