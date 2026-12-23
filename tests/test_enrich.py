@@ -1,16 +1,16 @@
-"""
-Tests for scene enrichment: clear prompts (US-SSA-E04-S01), camera direction (US-SSA-E04-S02).
-
->>> STORY-GUIDE  US-SSA-E04-S03 - test stubs
-Purpose:       one stub per criterion; the implementing story replaces the skip with the real test.
-Tests:         test_style_tags_sorted_non_empty
-<<< STORY-GUIDE
-"""
+"""Tests for scene enrichment: clear prompts (US-SSA-E04-S01), camera direction (US-SSA-E04-S02), style tags (US-SSA-E04-S03)."""
 
 import pytest
 
 from ssa import errors, vocab
-from ssa.enrich import MIN_WORDS, check_camera, choose_camera, max_words, refine_prompt
+from ssa.enrich import (
+    MIN_WORDS,
+    check_camera,
+    choose_camera,
+    max_words,
+    refine_prompt,
+    style_tags,
+)
 from ssa.errors import SsaError
 
 
@@ -179,6 +179,34 @@ def test_broken_continuity_fails(cues):
     assert info.value.code == errors.CAMERA_CONTINUITY_FAILED
 
 
-@pytest.mark.skip(reason="US-SSA-E04-S03 not implemented")
-def test_style_tags_sorted_non_empty():
-    """US-SSA-E04-S03 I1."""
+@pytest.mark.parametrize(
+    "location, actions, expected",
+    [
+        ("", [], ["cinematic"]),
+        (
+            "harbor pier, dawn, exterior",
+            ["fog rolls over the water"],
+            ["cinematic", "dawn", "exterior", "fog"],
+        ),
+        (
+            "boat cabin, morning, interior",
+            ["rain hammers the roof"],
+            ["cinematic", "day", "interior", "rain"],
+        ),
+        ("rooftop, night, exterior", ["snow falls"], ["cinematic", "exterior", "night", "snow"]),
+        ("INT. KITCHEN - EVENING", [], ["cinematic", "dusk", "interior"]),
+    ],
+)
+def test_style_tags_sorted_non_empty(location, actions, expected):
+    """US-SSA-E04-S03 C1, I1, I2: >= 1 tag from the vocabulary, sorted by code point."""
+    tags = style_tags(scene(location, [], actions), [])
+    assert tags == expected == sorted(tags)
+    assert set(tags) <= set(vocab.STYLE_TAGS)
+
+
+def test_user_tags_are_merged_and_sorted():
+    """US-SSA-E04-S03 I3 (Q-11): user tags are always kept, merged without duplicates, then sorted."""
+    tags = style_tags(scene("rooftop, night, exterior"), ["noir", "night"])
+    assert tags == sorted(set(tags))
+    assert {"noir", "night", "cinematic", "exterior"} <= set(tags)
+    assert tags.count("night") == 1

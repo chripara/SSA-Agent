@@ -126,6 +126,31 @@ def test_accepts_job_id_at_limits_and_full_charset(job_id):
             errors.INVALID_INPUT,
             "/input/script_document/text",
         ),
+        (
+            with_value(valid(), ["Noir"], "input", "options", "style_tags"),
+            errors.INVALID_STYLE_TAGS,
+            "/input/options/style_tags/0",
+        ),
+        (
+            with_value(valid(), ["noir", "noir"], "input", "options", "style_tags"),
+            errors.INVALID_STYLE_TAGS,
+            "/input/options/style_tags",
+        ),
+        (
+            with_value(valid(), "noir", "input", "options", "style_tags"),
+            errors.INVALID_STYLE_TAGS,
+            "/input/options/style_tags",
+        ),
+        (
+            with_value(valid(), ["x" * 41], "input", "options", "style_tags"),
+            errors.INVALID_STYLE_TAGS,
+            "/input/options/style_tags/0",
+        ),
+        (
+            with_value(valid(), [f"t{i}" for i in range(21)], "input", "options", "style_tags"),
+            errors.INVALID_STYLE_TAGS,
+            "/input/options/style_tags",
+        ),
         ([valid()], errors.INVALID_INPUT, ""),
         ('{"schema_version": "1.0.0", "job_id": ', errors.INVALID_JSON, ""),
     ],
@@ -149,6 +174,11 @@ def test_accepts_job_id_at_limits_and_full_charset(job_id):
         "language-not-en",
         "seed-not-integer",
         "text-not-string",
+        "style-tag-uppercase",
+        "style-tags-duplicate",
+        "style-tags-not-array",
+        "style-tag-41-chars",
+        "style-tags-21",
         "root-not-object",
         "not-json",
     ],
@@ -218,4 +248,12 @@ def test_only_documented_inputs_reach_the_analysis():
         "text",
         "language",
         "seed",
+        "style_tags",
     }
+
+
+def test_accepts_user_style_tags():
+    """US-SSA-E04-S03 I3 (Q-11): input.options.style_tags reaches the request."""
+    data = with_value(valid(), ["noir", "film grain"], "input", "options", "style_tags")
+    assert parse_request(json.dumps(data)).style_tags == ("noir", "film grain")
+    assert parse_request(json.dumps(valid())).style_tags == ()

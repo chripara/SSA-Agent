@@ -37,6 +37,7 @@ ERROR_PRIORITY = (
     errors.INVALID_JOB_ID,
     errors.EMPTY_SCRIPT,
     errors.UNSUPPORTED_LANGUAGE,
+    errors.INVALID_STYLE_TAGS,
     errors.INVALID_INPUT,
 )
 
@@ -48,6 +49,7 @@ FIELD_CODES = {
 }
 
 TEXT_PATH = ("input", "script_document", "text")
+STYLE_TAGS_PATH = ("input", "options", "style_tags")
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,7 @@ class Request:
     text: str
     language: str = "en"
     seed: int | None = None
+    style_tags: tuple[str, ...] = ()
 
 
 def load_request(path: Path | str) -> Request:
@@ -87,10 +90,11 @@ def parse_request(raw: str) -> Request:
     Does: parses raw, validates it against the request schema and normalizes the script text.
     Takes: raw (str), the JSON document.
     Returns: Request with schema_version, job_id, normalized text, language ("en" when omitted)
-    and seed (None when omitted).
+    seed (None when omitted) and style_tags (empty tuple when omitted).
     Fails with: SsaError with one code (docs/error-codes.md) and the JSON Pointer of the field:
     INVALID_JSON, MISSING_FIELD, UNKNOWN_FIELD, INVALID_SCHEMA_VERSION, INVALID_REQUEST_TYPE,
-    INVALID_JOB_ID, EMPTY_SCRIPT, UNSUPPORTED_LANGUAGE, INVALID_INPUT (schema checks, by priority),
+    INVALID_JOB_ID, EMPTY_SCRIPT, UNSUPPORTED_LANGUAGE, INVALID_STYLE_TAGS, INVALID_INPUT (schema
+    checks, by priority),
     then NON_ENGLISH_TEXT when the normalized text is not English (ssa.language).
     """
     try:
@@ -121,6 +125,7 @@ def parse_request(raw: str) -> Request:
         text=normalized,
         language=options.get("language", "en"),
         seed=None if seed is None else int(seed),
+        style_tags=tuple(options.get("style_tags", ())),
     )
 
 
@@ -143,6 +148,8 @@ def _violation(error: ValidationError) -> tuple[str, str, str]:
         return errors.UNKNOWN_FIELD, _pointer((*path, extra)), "field is not allowed"
     if path == TEXT_PATH and error.validator == "minLength":
         return errors.EMPTY_SCRIPT, _pointer(path), "text is empty or whitespace only"
+    if path[: len(STYLE_TAGS_PATH)] == STYLE_TAGS_PATH:
+        return errors.INVALID_STYLE_TAGS, _pointer(path), error.message
     return FIELD_CODES.get(path, errors.INVALID_INPUT), _pointer(path), error.message
 
 

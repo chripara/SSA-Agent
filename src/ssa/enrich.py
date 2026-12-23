@@ -30,15 +30,11 @@ from ssa.vocab, by fixed rules on the scene's location, characters, actions and 
 check_camera verifies the vocabulary and the continuity rules; a violation is a defect and fails
 with CAMERA_CONTINUITY_FAILED.
 
->>> STORY-GUIDE  US-SSA-E04-S03 - Style tags per scene
-Purpose:       give every scene >= 1 sorted style tag.
-Build:         style_tags(scene, user_tags) -> list[str].
-Contract:      sorted by code point; user tag rule per Q-11.
-Pattern:       plain module functions (architecture.md).
-Collaborates:  vocab.py
-Tests:         tests/test_enrich.py
-Assumptions:   Q-11
-<<< STORY-GUIDE
+Style tags (US-SSA-E04-S03): style_tags gives every scene "cinematic", at most one time-of-day
+tag (first match in vocab.TIME_CUES) and every place and weather tag of vocab.STYLE_CUES whose cue
+word appears in the scene's location, actions or prompt. User tags (input.options.style_tags,
+Q-11) are added to every scene and always kept; duplicates are removed and the list is sorted by
+code point (SRS-A UC-04), so "user tags first" means precedence, not position.
 """
 
 import re
@@ -224,3 +220,19 @@ def _one_step(previous: str, wanted: str) -> str:
 
 def _camera_failed(message: str) -> None:
     raise SsaError(errors.CAMERA_CONTINUITY_FAILED, message)
+
+
+def style_tags(scene: dict, user_tags: list[str] | tuple[str, ...]) -> list[str]:
+    """Return the scene's style tags: at least one, unique, sorted by code point.
+
+    Takes: scene (dict with location, actions, prompt); user_tags (validated request tags).
+    Returns: list[str] with "cinematic", derived tags from ssa.vocab and every user tag.
+    """
+    text = " ".join([scene["location"], *scene["actions"], scene["prompt"]]).casefold()
+    tags = {"cinematic", *user_tags}
+    for tag, cues in vocab.TIME_CUES:
+        if _has(text, cues):
+            tags.add(tag)
+            break
+    tags.update(tag for tag, cues in vocab.STYLE_CUES if _has(text, cues))
+    return sorted(tags)

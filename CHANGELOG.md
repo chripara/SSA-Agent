@@ -8,6 +8,7 @@ All notable changes are listed here (Keep a Changelog style).
 - US-SSA-E06-S02 (second run): repeat runs could differ because Ollama answers a repeated prompt from its cache; every model call is now preceded by a priming call with the same prompt (`num_predict` 1), replacing the one-off warm-up.
 
 ### Added
+- US-SSA-E04-S03: every scene has at least one style tag (`cinematic` plus time of day, interior/exterior and weather from the scene text), sorted by code point; optional request field `input.options.style_tags` added to every scene; `INVALID_STYLE_TAGS`.
 - US-SSA-E04-S02: camera cues per scene (shot size, angle, movement) from a fixed vocabulary by documented rules; same-location scenes move one shot size at a time and keep their angle unless the text asks; `CAMERA_CONTINUITY_FAILED`.
 - US-SSA-E04-S01: clear prompts by fixed rules (no extra model call): repeats removed, subject, action and setting present, 10 words up to a duration-band limit (25/40/60 words), at most 600 characters; `PROMPT_GENERATION_FAILED`.
 - US-SSA-E05-S02: durations proportional to words with a 2 s floor, summing exactly to the proposed total (integer milliseconds); `DURATION_RECONCILE_FAILED`.

@@ -6,10 +6,6 @@ failed response. Codes follow the newer SRS (§9) style, UPPER_SNAKE without pre
 per request validation case (user decision, Q-1). The table with causes and client actions is in
 docs/error-codes.md; a new code is added here and there in the same commit.
 
->>> STORY-GUIDE  later stories
-Purpose:       each later story adds the code it raises, in the same style, and documents it in docs/error-codes.md:
-               style tag policy (E04-S03),
-<<< STORY-GUIDE
 """
 
 INVALID_JSON = "INVALID_JSON"
@@ -21,6 +17,7 @@ INVALID_REQUEST_TYPE = "INVALID_REQUEST_TYPE"
 INVALID_JOB_ID = "INVALID_JOB_ID"
 EMPTY_SCRIPT = "EMPTY_SCRIPT"
 UNSUPPORTED_LANGUAGE = "UNSUPPORTED_LANGUAGE"
+INVALID_STYLE_TAGS = "INVALID_STYLE_TAGS"
 NON_ENGLISH_TEXT = "NON_ENGLISH_TEXT"
 INTERNAL_ERROR = "INTERNAL_ERROR"
 MODEL_NOT_CONFIGURED = "MODEL_NOT_CONFIGURED"

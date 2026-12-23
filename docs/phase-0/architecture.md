@@ -68,14 +68,14 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/errors.py` | errors | `SsaError`, error codes (table in `docs/error-codes.md`) | E02-S01 (creates), all | yes | real |
 | `src/ssa/request.py` | service | parse, validate, normalize -> `Request` | E02-S01, E01-S02 | no | real (E02-S01 part) |
 | `src/ssa/text.py` | helper | `normalize_text`, `split_sentences` | E02-S01, E03-S01 | yes | real |
-| `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03 | yes | real |
+| `src/ssa/schemas/request.schema.json` | schema | SRS-A §7.1 + §7.3 rules | E02-S01, E03-S03, E04-S03 | yes | real |
 | `src/ssa/schemas/response.schema.json` | schema | envelope SRS-A §7.2, scene fields newer SRS §7 | E05-S01, E01-S01 | yes | real |
 | `src/ssa/language.py` | engine | English detection | E01-S02 | no | real |
 | `src/ssa/config.py` | config | env settings, loopback check | E01-S03, E06-S02 | yes | real |
 | `src/ssa/llm.py` | adapter | Ollama client, seeded JSON generation | E01-S03, E01-S01, E06-S02 | yes | real |
 | `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01, E03-S02, E02-S02 parts) |
-| `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | real (E04-S01, E04-S02 parts) |
-| `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | real (E04-S02 part) |
+| `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | real |
+| `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | real |
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | real |
 | `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | stub |
 | `src/ssa/determinism.py` | helper | seed derivation, canonical JSON, output hash | E06-S02, E01-S01 | yes | real |
@@ -109,5 +109,7 @@ None yet.
 - E05-S02: durations in integer milliseconds: total = words / 2.5 (at least 2 s per scene), shares by words with a 2 s floor, largest remainders, exact sum (Q-13 defaults).
 - E04-S01: prompts refined by fixed rules in `enrich.refine_prompt` after durations, no second model call (time budget of E06-S01); word limit by duration band, under 5 s 25 words, under 15 s 40, else 60, minimum 10 (Q-10 default).
 - E04-S02: `camera_cues` is an array of three values (shot size, angle, movement) from `vocab.py`, chosen by fixed rules without a model call; a location change counts as a cut, otherwise shot size moves one step and the angle is kept unless a cue word asks (Q-1/Q-18: array).
+- E04-S03: style tags derived by cue words from `vocab.py`; request field `input.options.style_tags` (<= 20 unique lowercase tags), merged into every scene and always kept; the final list is sorted by code point (SRS-A UC-04), so 'user tags first' (Q-11 default) is read as precedence, not position; invalid tags get `INVALID_STYLE_TAGS`.
+
 
 
