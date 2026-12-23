@@ -54,7 +54,7 @@ graph LR
 | 6 | US-SSA-E01-S02 | English only | E02-S01 | value: input rule | yes | in-review |
 | 7 | US-SSA-E03-S03 | No manual overrides | E02-S01 | constraint test | yes | in-review |
 | 8 | US-SSA-E03-S01 | Variable scene count | E01-S01 | core | no | in-review |
-| 9 | US-SSA-E03-S02 | Scenery-based boundaries | E03-S01 | core, risk | no | todo |
+| 9 | US-SSA-E03-S02 | Scenery-based boundaries | E03-S01 | core, risk | no | in-review |
 | 10 | US-SSA-E02-S03 | Single full pass | E03-S02 | constraint | no | todo |
 | 11 | US-SSA-E02-S02 | Long scripts | E02-S03 | risk | no | todo |
 | 12 | US-SSA-E05-S02 | Durations | E03-S01 | value | yes | todo |

@@ -140,7 +140,14 @@ def test_unusable_model_answer_is_reported(answer):
 def test_scene_with_no_content_takes_its_prompt_from_the_script():
     answer = {
         "scenes": [
-            {"first_sentence": 0, "location": " ", "characters": [], "actions": [], "prompt": " "}
+            {
+                "first_sentence": 0,
+                "change": "none",
+                "location": " ",
+                "characters": [],
+                "actions": [],
+                "prompt": " ",
+            }
         ]
     }
     scene = pipeline.analyze(ref01(), model=FakeModel(answer))["output"]["scenes"][0]

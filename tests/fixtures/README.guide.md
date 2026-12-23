@@ -4,6 +4,8 @@ requests/valid-minimal.json: one valid request per SRS-A §7.1; the rejection ca
 
 scripts/ref-01.txt: reference script written for this project (three places); requests/ref-01.json wraps it in a valid request; scripts/ref-01.model-answer.json is a hand-written model answer used by the fake model (US-SSA-E01-S01; shape changed to scene starts by US-SSA-E03-S01), with a blank character, a duplicate character, an empty prompt, a duplicate start and an out-of-range start on purpose.
 
+scripts/annotated/: five short scripts (location, characters, action, no-change, mixed) with expected scene starts in expected.json, tolerance +/-1 sentence (US-SSA-E03-S02).
+
 >>> STORY-GUIDE  later stories
-Purpose:       scripts/annotated/ (E03-S02), scripts/long-7500.txt (E02-S02).
+Purpose:       scripts/long-7500.txt (E02-S02).
 <<< STORY-GUIDE
