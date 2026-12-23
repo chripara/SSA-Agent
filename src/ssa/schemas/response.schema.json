@@ -121,7 +121,9 @@
           "exclusiveMinimum": 0
         },
         "weight": {
-          "type": "number"
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
         },
         "location": {
           "type": "string"

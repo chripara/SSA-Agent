@@ -9,7 +9,7 @@ up to a duration-band limit, at most 600 characters. Every
 other scene field is filled by a fixed rule (US-SSA-E01-S01 thin slice):
 - duration_s and total_duration_s: ssa.durations (US-SSA-E05-S02): proportional to the words of
   each scene's passage, floor 2 s, exact sum in milliseconds.
-- weight: 1.0 for every scene. US-SSA-E05-S03 replaces this.
+- weight: importance in (0,1] by ssa.weights (US-SSA-E05-S03).
 - seed: master seed (ssa.determinism.master_seed: request seed, or HMAC of job_id with
   SSA_SEED_SECRET) + scene index, modulo 2^32; the model call uses the master seed modulo 2^32.
 - camera_cues: [shot size, angle, movement] by ssa.enrich.choose_camera (US-SSA-E04-S02).
@@ -38,6 +38,7 @@ from ssa.llm import LocalModel
 from ssa.response import build_succeeded
 from ssa.segment import segment
 from ssa.text import split_sentences
+from ssa.weights import weights
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +73,12 @@ def analyze(request, model=None) -> dict:
     for draft, seconds in zip(drafts, per_scene, strict=True):
         draft["prompt"] = refine_prompt(draft, seconds)
     cameras = choose_camera(drafts)
+    for draft in drafts:
+        draft["style_cues"] = style_tags(draft, request.style_tags)
     scenes = [
-        _scene(index, draft, base_seed, seconds, camera, style_tags(draft, request.style_tags))
-        for index, (draft, seconds, camera) in enumerate(
-            zip(drafts, per_scene, cameras, strict=True)
+        _scene(index, draft, base_seed, seconds, camera, weight)
+        for index, (draft, seconds, camera, weight) in enumerate(
+            zip(drafts, per_scene, cameras, weights(drafts), strict=True)
         )
     ]
     return build_succeeded(request, scenes, total)
@@ -97,19 +100,19 @@ def _check_full_coverage(drafts: list[dict], count: int) -> None:
 
 
 def _scene(
-    index: int, draft: dict, base_seed: int, seconds: float, camera: list[str], style: list[str]
+    index: int, draft: dict, base_seed: int, seconds: float, camera: list[str], weight: float
 ) -> dict:
     first = draft["actions"][0] if draft["actions"] else draft["prompt"]
     last = draft["actions"][-1] if draft["actions"] else draft["prompt"]
     return {
         "index": index,
         "duration_s": seconds,
-        "weight": 1.0,
+        "weight": weight,
         "location": draft["location"],
         "characters": draft["characters"],
         "actions": draft["actions"],
         "camera_cues": camera,
-        "style_cues": style,
+        "style_cues": draft["style_cues"],
         "seed": (base_seed + index) % SEED_SPACE,
         "controlnet": {"type": None, "strength": None},
         "lora": {"name": None, "strength": None},

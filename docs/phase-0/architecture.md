@@ -77,7 +77,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | real |
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | real |
 | `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | real |
-| `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | stub |
+| `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | real |
 | `src/ssa/determinism.py` | helper | seed derivation, canonical JSON, output hash | E06-S02, E01-S01 | yes | real |
 | `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | real |
 | `src/ssa/pipeline.py` | service | `analyze(request) -> dict` | E01-S01, E02-S03 | no | real (thin slice) |
@@ -110,6 +110,8 @@ None yet.
 - E04-S01: prompts refined by fixed rules in `enrich.refine_prompt` after durations, no second model call (time budget of E06-S01); word limit by duration band, under 5 s 25 words, under 15 s 40, else 60, minimum 10 (Q-10 default).
 - E04-S02: `camera_cues` is an array of three values (shot size, angle, movement) from `vocab.py`, chosen by fixed rules without a model call; a location change counts as a cut, otherwise shot size moves one step and the angle is kept unless a cue word asks (Q-1/Q-18: array).
 - E04-S03: style tags derived by cue words from `vocab.py`; request field `input.options.style_tags` (<= 20 unique lowercase tags), merged into every scene and always kept; the final list is sorted by code point (SRS-A UC-04), so 'user tags first' (Q-11 default) is read as precedence, not position; invalid tags get `INVALID_STYLE_TAGS`.
+- E05-S03: weight = words x (1 + characters + actions), divided by the script's largest score, 4 decimals, floor 0.0001; schema range (0,1] (Q-14 default).
+
 
 
 

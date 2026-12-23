@@ -239,7 +239,7 @@ Rich scene objects + totals + weights.
 
 - **priority_weight:** 87 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** data engineer,
 - **I want** per-scene weighting for downstream decisions.
