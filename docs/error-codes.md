@@ -51,4 +51,9 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 |---|---|---|
 | `DETERMINISM_CONFIG_INVALID` | the request has no `determinism.seed` and `SSA_SEED_SECRET` is missing or shorter than 16 characters | send a seed, or set the secret |
 
-Later stories add their codes here (prompts, camera continuity, style tags).
+## Prompts (US-SSA-E04-S01), exit code 1
+| Code | When | Client action |
+|---|---|---|
+| `PROMPT_GENERATION_FAILED` | a scene has no prompt, location, action or script text to build a prompt from; a defect | report it with the `job_id` |
+
+Later stories add their codes here (camera continuity, style tags).

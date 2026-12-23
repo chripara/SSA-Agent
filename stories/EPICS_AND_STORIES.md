@@ -161,7 +161,7 @@ Clear prompts, camera continuity hints, style tags—not ‘visually dense’ no
 
 - **priority_weight:** 84 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** director,
 - **I want** prompts readable and tied to duration.
