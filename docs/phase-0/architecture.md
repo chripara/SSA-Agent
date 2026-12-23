@@ -76,7 +76,7 @@ stories/  docs/phase-0/  docs/run-log/  docs/sources/
 | `src/ssa/segment.py` | engine | sentences -> scene drafts | E03-S01, E03-S02, E02-S02, E02-S03 | no | real (E03-S01, E03-S02, E02-S02 parts) |
 | `src/ssa/enrich.py` | engine | prompt, camera, style per scene | E04-S01..S03, E01-S01 | no | stub |
 | `src/ssa/vocab.py` | constants | camera and style vocabularies | E04-S02, E04-S03 | no | stub |
-| `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | stub |
+| `src/ssa/durations.py` | engine | durations and total | E05-S02 | no | real |
 | `src/ssa/weights.py` | engine | priority weights | E05-S03 | no | stub |
 | `src/ssa/determinism.py` | helper | seed derivation, canonical JSON, output hash | E06-S02, E01-S01 | yes | real |
 | `src/ssa/response.py` | service | build and validate response | E01-S01, E05-S01, E02-S01 (failed response) | yes | real |
@@ -106,3 +106,4 @@ None yet.
 - E03-S02: boundaries kept only for location, character-set or model-named action changes; sluglines always start a scene and decide the location inside their block; a cast change needs a new name; otherwise merged left to right (revised after the PC golden run). tau_loc is exact comparison of normalized labels (the model gives no confidence). Golden test tolerance +/-1 sentence (Q-9 default).
 - E02-S03: the pipeline checks full, ordered, single coverage of sentences before building a succeeded response; chunk boundaries and merge order (its I2) are delivered with chunking in E02-S02.
 - E02-S02: sentences are cut into fixed chunks of at most 1,500 words, one model call each with global sentence numbers; starts merged in text order so chunk edges create no scene; model context set to 8,192 tokens (`num_ctx`). Supported size is measured by E06-S01 (Q-6 default).
+- E05-S02: durations in integer milliseconds: total = words / 2.5 (at least 2 s per scene), shares by words with a 2 s floor, largest remainders, exact sum (Q-13 defaults).

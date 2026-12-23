@@ -9,6 +9,7 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from ssa import errors, pipeline, segment
+from ssa.durations import D_MIN_S
 from ssa.errors import SsaError
 from ssa.request import load_request
 from ssa.text import split_sentences
@@ -80,7 +81,7 @@ def test_long_prompt_is_cut_at_a_word_boundary():
 def test_durations_follow_text_length_and_sum_to_total():
     output = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]
     durations = [s["duration_s"] for s in output["scenes"]]
-    assert all(d >= pipeline.MIN_SCENE_S for d in durations)
+    assert all(d >= D_MIN_S for d in durations)
     assert durations[0] > durations[2]
     assert output["total_duration_s"] == pytest.approx(sum(durations), abs=1e-9)
 

@@ -41,9 +41,14 @@ Every failed response has `status: "failed"` and `error: {code, message}`. The `
 |---|---|---|
 | `SEGMENTATION_FAILED` | the normalized text has no sentence to assign (for example only punctuation), or the scenes would not cover every sentence exactly once (US-SSA-E02-S03: no partial result) | send a script with text; otherwise report it with the `job_id` |
 
+## Durations (US-SSA-E05-S02), exit code 1
+| Code | When | Client action |
+|---|---|---|
+| `DURATION_RECONCILE_FAILED` | durations cannot be split (no scenes, or a negative word count); a defect | report it with the `job_id` |
+
 ## Determinism (US-SSA-E06-S02), exit code 1
 | Code | When | Client action |
 |---|---|---|
 | `DETERMINISM_CONFIG_INVALID` | the request has no `determinism.seed` and `SSA_SEED_SECRET` is missing or shorter than 16 characters | send a seed, or set the secret |
 
-Later stories add their codes here ( durations, prompts, camera continuity, style tags).
+Later stories add their codes here (prompts, camera continuity, style tags).

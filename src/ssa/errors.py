@@ -8,9 +8,7 @@ docs/error-codes.md; a new code is added here and there in the same commit.
 
 >>> STORY-GUIDE  later stories
 Purpose:       each later story adds the code it raises, in the same style, and documents it in docs/error-codes.md:
-               duration reconcile (E05-S02),
                prompt failure (E04-S01), camera continuity (E04-S02), style tag policy (E04-S03),
-Assumptions:   detected non-English code is open (Q-7).
 <<< STORY-GUIDE
 """
 
@@ -34,6 +32,7 @@ MODEL_OUTPUT_INVALID = "MODEL_OUTPUT_INVALID"
 SCHEMA_VALIDATION_FAILED = "SCHEMA_VALIDATION_FAILED"
 DETERMINISM_CONFIG_INVALID = "DETERMINISM_CONFIG_INVALID"
 SEGMENTATION_FAILED = "SEGMENTATION_FAILED"
+DURATION_RECONCILE_FAILED = "DURATION_RECONCILE_FAILED"
 
 
 class SsaError(Exception):

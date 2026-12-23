@@ -224,7 +224,7 @@ Rich scene objects + totals + weights.
 
 - **priority_weight:** 88 · **estimate:** 2–4 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** data engineer,
 - **I want** per-scene and total proposed duration.
