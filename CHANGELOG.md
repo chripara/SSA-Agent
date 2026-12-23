@@ -8,6 +8,7 @@ All notable changes are listed here (Keep a Changelog style).
 - US-SSA-E06-S02 (second run): repeat runs could differ because Ollama answers a repeated prompt from its cache; every model call is now preceded by a priming call with the same prompt (`num_predict` 1), replacing the one-off warm-up.
 
 ### Added
+- US-SSA-E04-S02: camera cues per scene (shot size, angle, movement) from a fixed vocabulary by documented rules; same-location scenes move one shot size at a time and keep their angle unless the text asks; `CAMERA_CONTINUITY_FAILED`.
 - US-SSA-E04-S01: clear prompts by fixed rules (no extra model call): repeats removed, subject, action and setting present, 10 words up to a duration-band limit (25/40/60 words), at most 600 characters; `PROMPT_GENERATION_FAILED`.
 - US-SSA-E05-S02: durations proportional to words with a 2 s floor, summing exactly to the proposed total (integer milliseconds); `DURATION_RECONCILE_FAILED`.
 - US-SSA-E02-S02: long scripts: fixed sentence chunks of at most 1,500 words, one model call each, merged in text order; model context 8,192 tokens; 7,500-word fixture and generator `tools/make_long_script.py`.

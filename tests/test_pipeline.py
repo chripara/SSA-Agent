@@ -53,6 +53,14 @@ def test_reference_script_has_filled_scenes():
         assert scene["keyframes"]["start"] and scene["keyframes"]["end"]
 
 
+def test_scenes_have_camera_cues():
+    """US-SSA-E04-S02 C1: every scene of ref-01 has shot size, angle and movement."""
+    scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]
+    assert scenes[0]["camera_cues"][0] == "wide shot"
+    for scene in scenes:
+        assert len(scene["camera_cues"]) == 3 and all(scene["camera_cues"])
+
+
 def test_controlnet_and_lora_hints_are_present():
     """US-SSA-E01-S01 I3: ControlNet and LoRA hints are present, empty in the thin slice."""
     scenes = pipeline.analyze(ref01(), model=FakeModel(ANSWER))["output"]["scenes"]

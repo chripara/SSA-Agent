@@ -59,7 +59,7 @@ graph LR
 | 11 | US-SSA-E02-S02 | Long scripts | E02-S03 | risk | no | in-review |
 | 12 | US-SSA-E05-S02 | Durations | E03-S01 | value | yes | in-review |
 | 13 | US-SSA-E04-S01 | Clarity over density | E01-S01 | value | no | in-review |
-| 14 | US-SSA-E04-S02 | Camera direction | E04-S01 | value | no | todo |
+| 14 | US-SSA-E04-S02 | Camera direction | E04-S01 | value | no | in-review |
 | 15 | US-SSA-E04-S03 | Style tags | E04-S01 | value | no | todo |
 | 16 | US-SSA-E05-S03 | Priority weights | E03-S02 | value | yes | todo |
 | 17 | US-SSA-E06-S03 | JSON-only I/O | E01-S01 | constraint | yes | todo |

@@ -1,16 +1,16 @@
 """
-Tests for scene enrichment: clear prompts (US-SSA-E04-S01).
+Tests for scene enrichment: clear prompts (US-SSA-E04-S01), camera direction (US-SSA-E04-S02).
 
->>> STORY-GUIDE  US-SSA-E04-S02, US-SSA-E04-S03 - test stubs
+>>> STORY-GUIDE  US-SSA-E04-S03 - test stubs
 Purpose:       one stub per criterion; the implementing story replaces the skip with the real test.
-Tests:         test_camera_continuity, test_style_tags_sorted_non_empty
+Tests:         test_style_tags_sorted_non_empty
 <<< STORY-GUIDE
 """
 
 import pytest
 
-from ssa import errors
-from ssa.enrich import MIN_WORDS, max_words, refine_prompt
+from ssa import errors, vocab
+from ssa.enrich import MIN_WORDS, check_camera, choose_camera, max_words, refine_prompt
 from ssa.errors import SsaError
 
 
@@ -81,9 +81,102 @@ def test_no_prompt_possible_is_reported():
     assert info.value.code == errors.PROMPT_GENERATION_FAILED
 
 
-@pytest.mark.skip(reason="US-SSA-E04-S02 not implemented")
+def scene(location, characters=(), actions=(), prompt=""):
+    return {
+        "location": location,
+        "characters": list(characters),
+        "actions": list(actions),
+        "prompt": prompt,
+    }
+
+
+def test_camera_cues_are_non_empty_vocabulary_strings():
+    """US-SSA-E04-S02 C1, I1: three non-empty cues per scene, one from each fixed vocabulary."""
+    scenes = [
+        scene("harbor pier, dawn, exterior", ["Nadia"], ["coils a wet rope"]),
+        scene("boat cabin, morning, interior", ["Nadia", "Tomas"], ["argue over a map"]),
+        scene("", [], [], ""),
+    ]
+    cues = choose_camera(scenes)
+    assert len(cues) == 3
+    for shot, angle, motion in cues:
+        assert shot in vocab.SHOT_SIZES and angle in vocab.ANGLES and motion in vocab.MOVES
+
+
+def test_camera_priority_order():
+    """US-SSA-E04-S02 I3: new location -> wide; else cue word; else cast size; angle and motion by cue words."""
+    scenes = [
+        scene("market square, noon, exterior", ["Ava"], ["a tear runs down her face"]),
+        scene("market square, noon, exterior", ["Ava"], ["a tear runs down her face"]),
+        scene("market square, noon, exterior", ["Ava", "Ben", "Cy"], ["the crowd watches"]),
+        scene("rooftop, night, exterior", ["Ben"], ["looks down at the street"]),
+        scene("rooftop, night, exterior", ["Ben"], ["runs to the edge"]),
+        scene("rooftop, night, exterior", ["Ben"], ["stands still"]),
+    ]
+    cues = choose_camera(scenes)
+    assert cues[0][0] == "wide shot"  # first scene at a location establishes it
+    assert cues[1][0] == "medium shot"  # close-up word, but one step from wide (continuity)
+    assert cues[2][0] == "wide shot"  # crowd word
+    assert cues[3] == ["wide shot", "high angle", "static camera"]  # new location; looks down
+    assert cues[4] == ["medium shot", "high angle", "tracking camera"]  # angle kept; runs
+    assert cues[5] == ["medium shot", "high angle", "static camera"]
+
+
 def test_camera_continuity():
-    """US-SSA-E04-S02 I2."""
+    """US-SSA-E04-S02 I2: same location -> shot size moves at most one step and angle is kept."""
+    scenes = [scene("hall, day, interior", ["Ann"], ["walks in"])] + [
+        scene("hall, day, interior", ["Ann"], [action])
+        for action in (
+            "looks up at the ceiling",
+            "close on her eyes",
+            "her hand shakes",
+            "the crowd cheers",
+        )
+    ]
+    cues = choose_camera(scenes)
+    order = list(vocab.SHOT_SIZES)
+    for previous, current in zip(cues, cues[1:], strict=False):
+        assert abs(order.index(current[0]) - order.index(previous[0])) <= 1
+    assert cues[1][1] == "low angle" and cues[2][1] == "low angle"
+    check_camera(scenes, cues)
+
+
+def test_location_change_is_a_cut():
+    """US-SSA-E04-S02 I2: a new location may jump straight to any shot size."""
+    scenes = [
+        scene("hall, day, interior", ["Ann"], ["close on her eyes"]),
+        scene("hall, day, interior", ["Ann"], ["close on her eyes"]),
+        scene("hall, day, interior", ["Ann"], ["close on her eyes"]),
+        scene("street, night, exterior", ["Ann"], ["walks"]),
+    ]
+    cues = choose_camera(scenes)
+    assert [c[0] for c in cues] == ["wide shot", "medium shot", "close-up", "wide shot"]
+
+
+@pytest.mark.parametrize(
+    "cues",
+    [
+        [
+            ["wide shot", "eye-level angle", "static camera"],
+            ["close-up", "eye-level angle", "static camera"],
+        ],
+        [
+            ["wide shot", "eye-level angle", "static camera"],
+            ["medium shot", "dutch angle", "static camera"],
+        ],
+        [
+            ["wide shot", "eye-level angle", "static camera"],
+            ["medium shot", "high angle", "static camera"],
+        ],
+        [["wide shot", "eye-level angle", "static camera"]],
+    ],
+)
+def test_broken_continuity_fails(cues):
+    """US-SSA-E04-S02 I4: a jump, an unknown cue, an unasked angle change or a missing scene -> CAMERA_CONTINUITY_FAILED."""
+    scenes = [scene("hall, day, interior", ["Ann"], ["walks"])] * 2
+    with pytest.raises(SsaError) as info:
+        check_camera(scenes, cues)
+    assert info.value.code == errors.CAMERA_CONTINUITY_FAILED
 
 
 @pytest.mark.skip(reason="US-SSA-E04-S03 not implemented")

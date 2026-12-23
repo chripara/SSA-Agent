@@ -14,15 +14,21 @@ prompt by fixed rules, with no extra model call:
      else 60) and to 600 characters, at a word; end with a full stop.
 Failure: nothing to build from (no prompt, location, action or passage) -> PROMPT_GENERATION_FAILED.
 
->>> STORY-GUIDE  US-SSA-E04-S02 - Camera direction
-Purpose:       choose shot type and angle with continuity.
-Build:         choose_camera(scenes) -> list[str].
-Contract:      vocabulary from vocab.py; priority order documented; CAMERA_CONTINUITY_FAILED.
-Pattern:       plain module functions (architecture.md).
-Collaborates:  vocab.py
-Tests:         tests/test_enrich.py
-Assumptions:   Q-1 (string vs array)
-<<< STORY-GUIDE
+Camera direction (US-SSA-E04-S02): choose_camera gives every scene [shot size, angle, movement]
+from ssa.vocab, by fixed rules on the scene's location, characters, actions and prompt:
+  Shot size, first rule that applies:
+    1. first scene, or the location differs from the previous scene (a cut) -> wide shot
+       (establishing);
+    2. a WIDE_WORDS cue -> wide shot; 3. a CLOSE_WORDS cue -> close-up;
+    4. cast size: no character or three and more -> wide shot, one or two -> medium shot.
+  Angle: a LOW_ANGLE_WORDS cue -> low angle; a HIGH_ANGLE_WORDS cue -> high angle; else the
+    previous scene's angle at the same location; else eye-level angle.
+  Movement: TRACKING_WORDS -> tracking camera; PANNING_WORDS -> panning camera; else static camera.
+  Continuity at the same location (no cut): the shot size moves at most one step along
+  SHOT_SIZES (a larger jump is reduced to one step towards the wanted size), and the angle
+  changes only when the scene's own text asks for it.
+check_camera verifies the vocabulary and the continuity rules; a violation is a defect and fails
+with CAMERA_CONTINUITY_FAILED.
 
 >>> STORY-GUIDE  US-SSA-E04-S03 - Style tags per scene
 Purpose:       give every scene >= 1 sorted style tag.
@@ -37,7 +43,7 @@ Assumptions:   Q-11
 
 import re
 
-from ssa import errors
+from ssa import errors, vocab
 from ssa.errors import SsaError
 
 MIN_WORDS = 10
@@ -127,3 +133,94 @@ def _cut(text: str, limit: int) -> str:
     while len(" ".join(words)) > MAX_CHARS - 1:
         words.pop()
     return " ".join(words).rstrip(" ,;:.!?") + "."
+
+
+def choose_camera(scenes: list[dict]) -> list[list[str]]:
+    """Return the camera cues of every scene, in scene order.
+
+    Takes: scenes (list of dicts with location, characters, actions, prompt), in story order.
+    Returns: one [shot size, angle, movement] list per scene, values from ssa.vocab, continuity
+    rules met (module docstring).
+    Fails with: SsaError CAMERA_CONTINUITY_FAILED if the result breaks a rule (a defect).
+    """
+    cues: list[list[str]] = []
+    for index, scene in enumerate(scenes):
+        text = _scene_text(scene)
+        continuous = index > 0 and _same_place(scenes[index - 1], scene)
+        shot = _wanted_shot(scene, text, continuous)
+        angle = _asked_angle(text)
+        if continuous:
+            shot = _one_step(cues[-1][0], shot)
+            angle = angle or cues[-1][1]
+        cues.append([shot, angle or "eye-level angle", _movement(text)])
+    check_camera(scenes, cues)
+    return cues
+
+
+def check_camera(scenes: list[dict], cues: list[list[str]]) -> None:
+    """Fail with CAMERA_CONTINUITY_FAILED unless cues fit the vocabulary and continuity rules."""
+    if len(cues) != len(scenes):
+        _camera_failed(f"{len(cues)} camera cue sets for {len(scenes)} scenes")
+    for index, cue in enumerate(cues):
+        if len(cue) != 3 or (
+            cue[0] not in vocab.SHOT_SIZES
+            or cue[1] not in vocab.ANGLES
+            or cue[2] not in vocab.MOVES
+        ):
+            _camera_failed(f"scene {index}: cues outside the vocabulary: {cue}")
+        if index == 0 or not _same_place(scenes[index - 1], scenes[index]):
+            continue
+        previous = cues[index - 1]
+        step = vocab.SHOT_SIZES.index(cue[0]) - vocab.SHOT_SIZES.index(previous[0])
+        if abs(step) > 1:
+            _camera_failed(
+                f"scene {index}: shot jumps from {previous[0]} to {cue[0]} without a cut"
+            )
+        if cue[1] != previous[1] and cue[1] != _asked_angle(_scene_text(scenes[index])):
+            _camera_failed(f"scene {index}: angle changes to {cue[1]} without a cue in the text")
+
+
+def _scene_text(scene: dict) -> str:
+    return " ".join([*scene["actions"], scene["prompt"]]).casefold()
+
+
+def _same_place(previous: dict, current: dict) -> bool:
+    place = current["location"].strip().casefold()
+    return bool(place) and place == previous["location"].strip().casefold()
+
+
+def _has(text: str, words: tuple[str, ...]) -> bool:
+    return any(re.search(rf"\b{re.escape(word)}\b", text) for word in words)
+
+
+def _wanted_shot(scene: dict, text: str, continuous: bool) -> str:
+    if not continuous or _has(text, vocab.WIDE_WORDS):
+        return "wide shot"
+    if _has(text, vocab.CLOSE_WORDS):
+        return "close-up"
+    return "medium shot" if 1 <= len(scene["characters"]) <= 2 else "wide shot"
+
+
+def _asked_angle(text: str) -> str:
+    if _has(text, vocab.LOW_ANGLE_WORDS):
+        return "low angle"
+    if _has(text, vocab.HIGH_ANGLE_WORDS):
+        return "high angle"
+    return ""
+
+
+def _movement(text: str) -> str:
+    if _has(text, vocab.TRACKING_WORDS):
+        return "tracking camera"
+    if _has(text, vocab.PANNING_WORDS):
+        return "panning camera"
+    return "static camera"
+
+
+def _one_step(previous: str, wanted: str) -> str:
+    start, goal = vocab.SHOT_SIZES.index(previous), vocab.SHOT_SIZES.index(wanted)
+    return vocab.SHOT_SIZES[start + max(-1, min(1, goal - start))]
+
+
+def _camera_failed(message: str) -> None:
+    raise SsaError(errors.CAMERA_CONTINUITY_FAILED, message)
