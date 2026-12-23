@@ -7,8 +7,8 @@ prompt by fixed rules, with no extra model call:
   2. Remove repeated clauses (split at , ; .; compared case-insensitively) and doubled words.
   3. If the prompt does not name a character, show an action (a content word of the first action)
      or name the setting (a content word of the location's first part), put a lead sentence in
-     front: "<characters> <first action> at the <setting>." with the parts that exist (a name
-     the first action already contains is not repeated).
+     front: "<characters> <first action> at the <setting>." with the parts that exist (when the
+     first action already names a character, it is the subject and no names are put in front).
   4. Below MIN_WORDS words, append the script passage; still below, append FILLER.
   5. Cut to max_words(duration) words (duration bands, Q-10: under 5 s -> 25, under 15 s -> 40,
      else 60) and to 600 characters, at a word; end with a full stop.
@@ -116,7 +116,7 @@ def _lead(text: str, characters: list[str], actions: list[str], location: str) -
     if has_subject and has_action and has_setting:
         return ""
     action = actions[0].strip() if actions else ""
-    names = [n for n in characters[:3] if n.casefold() not in action.casefold()]
+    names = [] if any(n.casefold() in action.casefold() for n in characters) else characters[:3]
     parts = [" and ".join(names), action]
     lead = " ".join(p for p in parts if p)
     if setting:

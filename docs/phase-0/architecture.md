@@ -114,9 +114,4 @@ None yet.
 - E05-S03: weight = words x (1 + characters + actions), divided by the script's largest score, 4 decimals, floor 0.0001; schema range (0,1] (Q-14 default).
 - E06-S03: the CLI owns the streams: logging to stderr, `redirect_stdout(stderr)` around loading and analysis, argument errors as failed responses; `--help` is the only non-JSON output (not an analysis call). Contract tests for both schemas are `tests/test_request.py` and `tests/test_response.py` (its I3).
 - E06-S01: benchmark in a child process (`python -m ssa`), memory = analyzer peak plus the model size reported by Ollama `/api/ps`; 16 GB read as 16,000 MB; first row measured on the reference PC (Q-15 defaults until measured).
-
-
-
-
-
-
+- E03-S02 (r3, owner request): optional scene-start vote, `SSA_SAMPLES` odd 1-9; N seeded samples (temperature 0.6, top_k 40, top_p 0.9) per chunk, majority vote in code, no judge call; default 1 = unchanged greedy path. Chosen from PC measurements of golden accuracy and time for N = 1, 3, 5.

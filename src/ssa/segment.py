@@ -34,6 +34,14 @@ sentence is a chunk of its own), so the boundaries depend only on the text. Each
 model call with the sentences' global numbers. Sentences of a chunk before its first proposed
 start continue the previous chunk's last scene; all starts are then merged in text order by the
 rules above, so a chunk edge never creates a scene on its own. A failing chunk fails the whole run (no partial result).
+
+Scene-start vote (SSA_SAMPLES, owner request after the golden runs): with samples = N > 1 each
+chunk is asked N times with seeded bounded sampling (seeds seed .. seed+N-1, so a run repeats).
+Each answer is checked and filtered as in step 1. A start is kept when more than half of the
+answers propose it; its fields ("change", location, characters, actions, prompt) come from the
+first answer that has it. If no start has a majority, the first answer's earliest start is kept,
+so the first chunk still opens a scene. N is odd, so there are no ties. samples = 1 is one greedy
+call, as before.
 """
 
 import re
@@ -98,11 +106,12 @@ SENTENCES:
 """
 
 
-def segment(sentences: list[str], model, seed: int) -> list[dict]:
-    """Group sentences into contiguous scene drafts with one model call per chunk.
+def segment(sentences: list[str], model, seed: int, samples: int = 1) -> list[dict]:
+    """Group sentences into contiguous scene drafts with one model call per chunk (or a vote).
 
     Takes: sentences (list of str from text.split_sentences); model (object with
-    generate_json(prompt, seed, schema)); seed (int, decoding seed).
+    generate_json(prompt, seed, schema[, sample])); seed (int, decoding seed); samples (odd int,
+    answers per chunk for the vote; 1 = one greedy call).
     Returns: list of drafts {first_sentence, last_sentence, source_text, location, characters,
     actions, prompt}, in text order, covering every sentence once.
     Fails with: SsaError SEGMENTATION_FAILED (no sentences), MODEL_OUTPUT_INVALID (unusable answer).
@@ -112,23 +121,17 @@ def segment(sentences: list[str], model, seed: int) -> list[dict]:
     by_start: dict[int, dict] = {}
     for first, last in chunk(sentences):
         numbered = "\n".join(f"[{i}] {sentences[i]}" for i in range(first, last + 1))
-        answer = model.generate_json(
-            PROMPT_TEMPLATE.format(sentences=numbered), seed, SEGMENT_SCHEMA
-        )
-        if not isinstance(answer, dict) or list(_VALIDATOR.iter_errors(answer)):
-            raise SsaError(
-                errors.MODEL_OUTPUT_INVALID,
-                "local model answer does not match the segmentation shape",
-            )
-        chunk_starts: dict[int, dict] = {}
-        for entry in sorted(answer["scenes"], key=lambda e: e["first_sentence"]):
-            start = entry["first_sentence"]
-            if first <= start <= last and start not in chunk_starts:
-                chunk_starts[start] = entry
-        if not chunk_starts:
-            raise SsaError(
-                errors.MODEL_OUTPUT_INVALID, "local model gave no scene start inside the text"
-            )
+        prompt = PROMPT_TEMPLATE.format(sentences=numbered)
+        if samples == 1:
+            chunk_starts = _starts(model.generate_json(prompt, seed, SEGMENT_SCHEMA), first, last)
+        else:
+            answers = [
+                _starts(
+                    model.generate_json(prompt, seed + i, SEGMENT_SCHEMA, sample=True), first, last
+                )
+                for i in range(samples)
+            ]
+            chunk_starts = _vote(answers)
         if first == 0:
             chunk_starts[0] = chunk_starts.pop(min(chunk_starts))
         by_start.update(chunk_starts)
@@ -165,6 +168,36 @@ def segment(sentences: list[str], model, seed: int) -> list[dict]:
             sentences[draft["first_sentence"] : draft["last_sentence"] + 1]
         )
     return drafts
+
+
+def _starts(answer, first: int, last: int) -> dict[int, dict]:
+    if not isinstance(answer, dict) or list(_VALIDATOR.iter_errors(answer)):
+        raise SsaError(
+            errors.MODEL_OUTPUT_INVALID,
+            "local model answer does not match the segmentation shape",
+        )
+    starts: dict[int, dict] = {}
+    for entry in sorted(answer["scenes"], key=lambda e: e["first_sentence"]):
+        start = entry["first_sentence"]
+        if first <= start <= last and start not in starts:
+            starts[start] = entry
+    if not starts:
+        raise SsaError(
+            errors.MODEL_OUTPUT_INVALID, "local model gave no scene start inside the text"
+        )
+    return starts
+
+
+def _vote(answers: list[dict[int, dict]]) -> dict[int, dict]:
+    kept: dict[int, dict] = {}
+    for start in sorted({s for answer in answers for s in answer}):
+        having = [answer[start] for answer in answers if start in answer]
+        if 2 * len(having) > len(answers):
+            kept[start] = having[0]
+    if not kept:
+        earliest = min(answers[0])
+        kept[earliest] = answers[0][earliest]
+    return kept
 
 
 def chunk(sentences: list[str]) -> list[tuple[int, int]]:
