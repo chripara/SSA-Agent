@@ -18,6 +18,7 @@ An offline Python command-line tool that turns a full English script, wrapped in
 - Style: each scene gets sorted style tags (always `cinematic`, plus time of day, inside/outside and weather when the text says so); tags in `input.options.style_tags` are added to every scene ([US-SSA-E04-S03](stories/EPICS_AND_STORIES.md)).
 - Weights: each scene's weight is its importance in (0,1] (longer scenes with more people and actions weigh more; the top scene is 1.0) ([US-SSA-E05-S03](stories/EPICS_AND_STORIES.md)).
 - JSON only: stdout holds only the response JSON line; logs go to stderr, and wrong arguments also get a JSON answer ([US-SSA-E06-S03](stories/EPICS_AND_STORIES.md)).
+- Efficiency: `python tools/benchmark.py` times the 7,500-word script and checks it against 300 s and 16 GB; results are in [`docs/benchmarks.md`](docs/benchmarks.md) ([US-SSA-E06-S01](stories/EPICS_AND_STORIES.md)).
 
 Next steps: see the build order in [`docs/phase-0/dependency-graph.md`](docs/phase-0/dependency-graph.md).
 

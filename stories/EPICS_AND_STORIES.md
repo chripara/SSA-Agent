@@ -257,7 +257,7 @@ Efficiency, full determinism, JSON modularity.
 
 - **priority_weight:** 77 · **estimate:** 1–3 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** QA lead,
 - **I want** reasonable runtime on long scripts.

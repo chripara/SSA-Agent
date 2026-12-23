@@ -63,7 +63,7 @@ graph LR
 | 15 | US-SSA-E04-S03 | Style tags | E04-S01 | value | no | in-review |
 | 16 | US-SSA-E05-S03 | Priority weights | E03-S02 | value | yes | in-review |
 | 17 | US-SSA-E06-S03 | JSON-only I/O | E01-S01 | constraint | yes | in-review |
-| 18 | US-SSA-E06-S01 | Efficiency | E02-S02 | measure last | no | todo |
+| 18 | US-SSA-E06-S01 | Efficiency | E02-S02 | measure last | no | in-review |
 | - | US-SSA-E07-S01, S02 | Deferred | - | out of v1 | - | deferred |
 
 This order differs from `priority_weight` (E03-S01 is 98 but needs the contract, 91). See Q-2.
