@@ -11,8 +11,9 @@ How it is achieved:
 - Master seed: the request's determinism.seed (modulo 2^64), or HMAC-SHA256(SSA_SEED_SECRET,
   job_id) truncated to its first 8 bytes when the request has none. Without either the run stops
   with DETERMINISM_CONFIG_INVALID. The secret is never logged or echoed.
-- Decoding: temperature 0, top_k 1, seed (ssa.llm), plus one warm-up call per model instance,
-  because the first answer after a cold model load was seen to differ (US-SSA-E01-S01 evidence).
+- Decoding: temperature 0, top_k 1, seed (ssa.llm), and a priming call with the same prompt
+  before every real call, because an answer from Ollama's prompt cache can differ from a freshly
+  computed one (PC evidence from US-SSA-E01-S01 and the US-SSA-E03-S02 check).
 - Prompt templates carry a version (ssa.pipeline.TEMPLATE_VERSION) that is logged (SRS-A §9.5).
 """
 

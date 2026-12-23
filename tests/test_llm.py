@@ -70,17 +70,17 @@ def test_ignores_proxy_settings_for_the_local_runtime(server, monkeypatch):
     assert model(server).generate_json("x", seed=1) == {"scenes": 1}
 
 
-def test_warms_up_once_per_instance(server):
-    """US-SSA-E06-S02: one short warm-up call with the same decoding options before the first real call."""
+def test_primes_the_prompt_cache_before_every_call(server):
+    """US-SSA-E06-S02 (second run): each real call is preceded by the same prompt with num_predict 1."""
     local = model(server)
     local.generate_json("first", seed=3)
     local.generate_json("second", seed=3)
-    assert len(FakeOllama.requests) == 3
-    warm = FakeOllama.requests[0][1]
-    assert warm["prompt"] == llm.WARM_UP_PROMPT
-    assert warm["options"]["temperature"] == 0 and warm["options"]["top_k"] == 1
-    assert warm["options"]["num_predict"] == llm.WARM_UP_TOKENS
-    assert [r[1]["prompt"] for r in FakeOllama.requests[1:]] == ["first", "second"]
+    assert [r[1]["prompt"] for r in FakeOllama.requests] == ["first", "first", "second", "second"]
+    prime, real = FakeOllama.requests[0][1], FakeOllama.requests[1][1]
+    assert prime["options"]["num_predict"] == llm.PRIME_TOKENS
+    assert "num_predict" not in real["options"]
+    assert {k: v for k, v in prime["options"].items() if k != "num_predict"} == real["options"]
+    assert prime["format"] == real["format"]
 
 
 def test_model_not_found(server):

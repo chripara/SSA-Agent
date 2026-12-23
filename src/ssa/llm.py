@@ -14,9 +14,11 @@ How a call works:
 Failures: runtime unreachable, timeout or invalid JSON -> MODEL_INFERENCE_FAILED; HTTP 404 from
 the runtime (model not installed) -> MODEL_NOT_FOUND.
 
-Determinism (US-SSA-E06-S02): each LocalModel instance makes one short warm-up call with the
-same decoding options before its first real call, because the first answer after a cold model
-load was seen to differ from later ones. Scope of the guarantee: ssa.determinism.
+Determinism (US-SSA-E06-S02): before every real call the same request is sent with
+num_predict PRIME_TOKENS and its answer ignored. Ollama keeps the evaluated prompt in its cache,
+and an answer computed from the cache was seen to differ from a freshly computed one (first run
+after a model load versus later runs). Priming makes every real answer come from the cached state,
+so repeated runs match. Scope of the guarantee: ssa.determinism.
 """
 
 import json
@@ -30,32 +32,29 @@ from ssa.errors import SsaError
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-WARM_UP_PROMPT = 'Return the JSON object {"ready": true}.'
-WARM_UP_TOKENS = 8
+PRIME_TOKENS = 1
 
 
 class LocalModel:
-    """Local model runtime client; holds the Settings and whether the warm-up call was made."""
+    """Local model runtime client; holds only the Settings, no connection state."""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self._warm = False
 
     def generate_json(self, prompt: str, seed: int, schema: dict | None = None) -> dict:
         """Ask the local model for a JSON answer.
 
-        Does: on the first call of this instance, one short warm-up POST (answer ignored); then one
-        POST to {ollama_url}/api/generate with deterministic decoding; no other side effects.
+        Does: one priming POST with the same request and num_predict PRIME_TOKENS (answer ignored),
+        then the real POST to {ollama_url}/api/generate with deterministic decoding.
         Takes: prompt (str); seed (int, decoding seed); schema (dict or None, JSON Schema the answer
         must follow; None asks for any JSON object).
         Returns: the parsed JSON answer (dict or list as the model produced it).
         Fails with: SsaError MODEL_NOT_FOUND (runtime answers 404), MODEL_INFERENCE_FAILED
         (unreachable, timeout, HTTP error, answer not JSON).
         """
-        if not self._warm:
-            self._post(WARM_UP_PROMPT, seed, "json", WARM_UP_TOKENS)
-            self._warm = True
-        payload = self._post(prompt, seed, schema if schema is not None else "json", None)
+        fmt = schema if schema is not None else "json"
+        self._post(prompt, seed, fmt, PRIME_TOKENS)
+        payload = self._post(prompt, seed, fmt, None)
         try:
             return json.loads(payload["response"])
         except (KeyError, TypeError, json.JSONDecodeError) as exc:
