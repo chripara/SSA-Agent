@@ -9,3 +9,5 @@ Development PC (docs/phase-0/environment.md): Windows 11 Pro, 32 GB RAM, NVIDIA 
 | Date | Version (commit) | Words | Scenes | Status | Wall time (s) | Analyzer peak (MB) | Model (MB, of which VRAM) | Pass |
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-10 | 18cf8d9 | 7536 | 138 | succeeded | 297.3 | 31.2 | 5630.4 (5630.4) | yes |
+| 2026-12-21 | 7111e87 (SSA_SAMPLES=1) | 7536 | 125 | succeeded | 101.6 | 31.1 | 5613.6 (5613.6) | yes |
+| 2026-12-21 | 7111e87 (SSA_SAMPLES=3) | 7536 | 0 | failed (MODEL_INFERENCE_FAILED) | 300.5 | 31.4 | 5613.6 (5613.6) | no |

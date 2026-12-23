@@ -89,6 +89,7 @@ def run() -> dict:
         "elapsed_s": round(elapsed, 1),
         "analyzer_peak_mb": round(peak_mb, 1),
         "model": model_id,
+        "samples": int(os.environ.get("SSA_SAMPLES", "1") or 1),
         "model_mb": round(model_mb, 1),
         "model_vram_mb": round(loaded.get("size_vram", 0) / MB, 1),
         "hardware": hardware(),

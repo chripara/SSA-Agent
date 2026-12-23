@@ -207,7 +207,7 @@ def test_one_request_yields_the_full_scene_list():
 def test_no_partial_success(monkeypatch, spans):
     """US-SSA-E02-S03 I3: succeeded only with the complete list; otherwise SEGMENTATION_FAILED."""
 
-    def broken(sentences, model, seed):
+    def broken(sentences, model, seed, samples=1):
         return [
             {
                 "first_sentence": a,
@@ -239,3 +239,20 @@ def test_real_model_on_reference_script():
     response = pipeline.analyze(ref01())
     assert list(Draft202012Validator(SCHEMA).iter_errors(response)) == []
     assert len(response["output"]["scenes"]) >= 1
+
+
+def test_sample_count_from_settings_reaches_segmentation(monkeypatch):
+    """Sampling vote: SSA_SAMPLES is passed to the segmentation when the pipeline builds the model."""
+    from ssa.config import Settings
+
+    seen = {}
+
+    def fake_segment(sentences, model, seed, samples=1):
+        seen["samples"] = samples
+        raise SsaError(errors.SEGMENTATION_FAILED, "stop here")
+
+    monkeypatch.setattr(pipeline, "load_settings", lambda: Settings(model_id="m", samples=3))
+    monkeypatch.setattr(pipeline, "segment", fake_segment)
+    with pytest.raises(SsaError):
+        pipeline.analyze(ref01())
+    assert seen == {"samples": 3}

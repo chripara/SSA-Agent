@@ -35,7 +35,7 @@ Details and status: [`docs/phase-0/overview.md`](docs/phase-0/overview.md).
 ## Getting started
 Requirements: Python 3.11 (Windows or Linux), no network at runtime, [Ollama](https://ollama.com) running locally with an installed model (see [`docs/phase-0/environment.md`](docs/phase-0/environment.md)).
 
-Configuration: `SSA_MODEL_ID` (e.g. `mistral:latest`, required), `SSA_OLLAMA_URL` (default `http://127.0.0.1:11434`, loopback only), `SSA_LLM_TIMEOUT_S` (default 300), `SSA_SEED_SECRET` (at least 16 characters; needed only for requests without `determinism.seed`; keep it private).
+Configuration: `SSA_MODEL_ID` (e.g. `mistral:latest`, required), `SSA_OLLAMA_URL` (default `http://127.0.0.1:11434`, loopback only), `SSA_LLM_TIMEOUT_S` (default 300), `SSA_SAMPLES` (odd, 1-9, default 1: answers per chunk for the scene-start vote; more is slower), `SSA_SEED_SECRET` (at least 16 characters; needed only for requests without `determinism.seed`; keep it private).
 
 Windows (PowerShell):
 ```powershell

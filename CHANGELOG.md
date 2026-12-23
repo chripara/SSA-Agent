@@ -5,9 +5,11 @@ All notable changes are listed here (Keep a Changelog style).
 ## Unreleased
 
 ### Fixed
+- Prompts no longer start with a name in front of an action that already names a character ("Tomas Nadia coils ...").
 - US-SSA-E06-S02 (second run): repeat runs could differ because Ollama answers a repeated prompt from its cache; every model call is now preceded by a priming call with the same prompt (`num_predict` 1), replacing the one-off warm-up.
 
 ### Added
+- Experiment: scene-start vote. With `SSA_SAMPLES=N` (odd, 1-9) each chunk is answered N times with seeded bounded sampling and a start is kept when most answers propose it; runs still repeat. Default 1 keeps the single greedy call.
 - US-SSA-E06-S01: `tools/benchmark.py` measures one analysis of the 7,500-word fixture (wall time, analyzer peak memory, model memory in Ollama, hardware) against T_PROC 300 s and T_MEM 16 GB; results per release in `docs/benchmarks.md`.
 - US-SSA-E06-S03: JSON-only I/O: stdout carries only the response line; logs and any printed text go to stderr; wrong command-line arguments answer with a failed response (`INVALID_INPUT`, exit 2); `python -m ssa` works like `ssa`.
 - US-SSA-E05-S03: priority weights: importance in (0,1] from words, characters and actions, normalized to the most important scene (1.0); the response schema enforces the range.

@@ -66,3 +66,26 @@ def test_rejects_invalid_timeout(monkeypatch, value):
     with pytest.raises(SsaError) as info:
         load_settings()
     assert info.value.code == errors.INVALID_CONFIG
+
+
+def test_samples_default_to_one(monkeypatch):
+    monkeypatch.setenv("SSA_MODEL_ID", "m")
+    monkeypatch.delenv("SSA_SAMPLES", raising=False)
+    assert load_settings().samples == 1
+
+
+@pytest.mark.parametrize("value, samples", [("3", 3), ("9", 9)])
+def test_accepts_odd_sample_counts(monkeypatch, value, samples):
+    monkeypatch.setenv("SSA_MODEL_ID", "m")
+    monkeypatch.setenv("SSA_SAMPLES", value)
+    assert load_settings().samples == samples
+
+
+@pytest.mark.parametrize("value", ["0", "2", "11", "x", "-1"])
+def test_rejects_invalid_sample_counts(monkeypatch, value):
+    """A vote needs an odd count, so a tie cannot happen; at most 9 to bound the run time."""
+    monkeypatch.setenv("SSA_MODEL_ID", "m")
+    monkeypatch.setenv("SSA_SAMPLES", value)
+    with pytest.raises(SsaError) as info:
+        load_settings()
+    assert info.value.code == errors.INVALID_CONFIG

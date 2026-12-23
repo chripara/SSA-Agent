@@ -115,3 +115,14 @@ def test_real_local_ollama_answers_deterministically():
     local = LocalModel(load_settings())
     prompt = 'Return JSON {"location": <place>} for: INT. KITCHEN - NIGHT. Mara pours coffee.'
     assert local.generate_json(prompt, seed=7) == local.generate_json(prompt, seed=7)
+
+
+def test_sampling_call_uses_bounded_sampling_with_the_seed(server):
+    """Sampling vote: sample=True asks for limited sampling; the seed keeps it repeatable."""
+    FakeOllama.reply = (200, {"response": '{"ok": true}', "done": True})
+    model(server).generate_json("p", 9, sample=True)
+    options = FakeOllama.requests[-1][1]["options"]
+    assert options["temperature"] == llm.SAMPLE_TEMPERATURE
+    assert options["top_k"] == llm.SAMPLE_TOP_K
+    assert options["top_p"] == llm.SAMPLE_TOP_P
+    assert options["seed"] == 9
