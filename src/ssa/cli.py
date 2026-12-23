@@ -7,13 +7,15 @@ exception during analysis is reported as INTERNAL_ERROR instead of a traceback, 
 holds one JSON document. A valid request runs the analysis (ssa.pipeline, US-SSA-E01-S01), which
 needs the local model settings (SSA_MODEL_ID) and prints the succeeded response.
 
->>> STORY-GUIDE  US-SSA-E06-S03 - JSON-only I/O
-Purpose:       guarantee stdout carries only the response JSON; logs go to stderr.
-Tests:         tests/test_cli.py::test_stdout_is_only_json.
-<<< STORY-GUIDE
+JSON-only I/O (US-SSA-E06-S03): the request file is the only functional input and the response
+line on stdout the only functional output. Logs go to stderr (INFO and above, configured here
+when no handler exists); anything printed during loading or analysis is redirected to stderr;
+argument errors also answer with a failed response (INVALID_INPUT, exit 2). `--help` is the one
+non-JSON output, because it is not an analysis call. Logs never feed the result.
 """
 
 import argparse
+import contextlib
 import json
 import logging
 import sys
@@ -30,42 +32,69 @@ logger = logging.getLogger(__name__)
 def main(argv: list[str] | None = None) -> int:
     """Run the command line and return the exit code.
 
-    Does: parses argv, loads the request, runs the analysis and prints one JSON line on stdout.
+    Does: parses argv, loads the request, runs the analysis and prints one JSON line on stdout;
+    logs and any other printed text go to stderr (US-SSA-E06-S03).
     Takes: argv (list of str, without the program name; None reads sys.argv).
-    Returns: 0 succeeded, 2 rejected request, 1 failed analysis.
+    Returns: 0 succeeded, 2 rejected request or invalid arguments, 1 failed analysis.
     """
-    parser = argparse.ArgumentParser(prog="ssa", description="Semantic Scene Analyzer")
-    commands = parser.add_subparsers(dest="command", required=True)
-    analyze = commands.add_parser(
-        "analyze", help="analyze one request file and print the response JSON"
+    logging.basicConfig(
+        stream=sys.stderr, level=logging.INFO, format="%(levelname)s %(name)s %(message)s"
     )
-    analyze.add_argument("request_file")
-    args = parser.parse_args(argv)
-
     try:
-        request = load_request(args.request_file)
+        args = _parser().parse_args(argv)
+    except _ArgumentError as error:
+        _print(sys.stdout, build_failed("", errors.INVALID_INPUT, f"/: {error}"))
+        return 2
+    out = sys.stdout
+    with contextlib.redirect_stdout(sys.stderr):
+        return _run(args.request_file, out)
+
+
+def _run(request_file: str, out) -> int:
+    try:
+        request = load_request(request_file)
     except SsaError as error:
-        _print(build_failed(_readable_job_id(args.request_file), error.code, error.message))
+        _print(out, build_failed(_readable_job_id(request_file), error.code, error.message))
         return 2
     try:
         response = pipeline.analyze(request)
     except SsaError as error:
-        _print(build_failed(request.job_id, error.code, error.message))
+        _print(out, build_failed(request.job_id, error.code, error.message))
         return 1
     except Exception as exc:  # noqa: BLE001 - stdout must stay one JSON document
         logger.exception("analysis failed unexpectedly")
         _print(
+            out,
             build_failed(
                 request.job_id, errors.INTERNAL_ERROR, f"internal error: {type(exc).__name__}"
-            )
+            ),
         )
         return 1
-    _print(response)
+    _print(out, response)
     return 0
 
 
-def _print(response: dict) -> None:
-    sys.stdout.write(serialize(response) + "\n")
+class _ArgumentError(Exception):
+    pass
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str):  # argparse would print usage and exit
+        raise _ArgumentError(f"invalid arguments: {message}; usage: ssa analyze <request.json>")
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = _Parser(prog="ssa", description="Semantic Scene Analyzer")
+    commands = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
+    analyze = commands.add_parser(
+        "analyze", help="analyze one request file and print the response JSON"
+    )
+    analyze.add_argument("request_file")
+    return parser
+
+
+def _print(out, response: dict) -> None:
+    out.write(serialize(response) + "\n")
 
 
 def _readable_job_id(path: str) -> str:

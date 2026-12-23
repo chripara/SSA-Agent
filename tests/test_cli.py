@@ -1,12 +1,18 @@
-"""Tests for the command-line entry point (US-SSA-E02-S01, US-SSA-E01-S01)."""
+"""Tests for the command-line entry point (US-SSA-E02-S01, US-SSA-E01-S01, US-SSA-E06-S03)."""
 
 import json
+import logging
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
 
+from ssa import errors, pipeline
 from ssa.cli import main
+from ssa.errors import SsaError
 from tests.test_llm import FakeOllama, server  # noqa: F401 - fixture
 
 FIXTURES = Path(__file__).parent / "fixtures" / "requests"
@@ -78,6 +84,58 @@ def test_model_failure_gives_failed_response(server, capsys, monkeypatch):  # no
     assert response["error"]["code"] == "MODEL_OUTPUT_INVALID"
 
 
-@pytest.mark.skip(reason="US-SSA-E06-S03 not implemented")
-def test_stdout_is_only_json():
-    """US-SSA-E06-S03 I1 JSON-only stdout."""
+def test_stdout_is_only_json(server, tmp_path):  # noqa: F811
+    """US-SSA-E06-S03 C1, I1: in a real process stdout is one JSON line; logs go to stderr."""
+    answer = (FIXTURES.parent / "scripts" / "ref-01.model-answer.json").read_text(encoding="utf-8")
+    FakeOllama.reply = (200, {"response": answer, "done": True})
+    env = {**os.environ, "SSA_MODEL_ID": "mistral:latest", "SSA_OLLAMA_URL": server}
+    result = subprocess.run(
+        [sys.executable, "-m", "ssa", "analyze", str(FIXTURES / "ref-01.json")],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("\n") == 1
+    assert json.loads(result.stdout)["status"] == "succeeded"
+    assert "template_version=" in result.stderr
+
+
+def test_stray_output_during_analysis_goes_to_stderr(capsys, monkeypatch):
+    """US-SSA-E06-S03 I1: text printed inside the analysis cannot reach stdout."""
+
+    def noisy(request, model=None):
+        print("progress 50%")
+        raise SsaError(errors.MODEL_INFERENCE_FAILED, "model stopped")
+
+    monkeypatch.setattr(pipeline, "analyze", noisy)
+    code = main(["analyze", str(FIXTURES / "valid-minimal.json")])
+    captured = capsys.readouterr()
+    assert code == 1
+    assert json.loads(captured.out)["error"]["code"] == "MODEL_INFERENCE_FAILED"
+    assert "progress 50%" in captured.err and "progress" not in captured.out
+
+
+@pytest.mark.parametrize(
+    "argv", [[], ["analyze"], ["analyze", "a.json", "b.json"], ["segment", "a.json"]]
+)
+def test_argument_errors_answer_with_json(capsys, argv):
+    """US-SSA-E06-S03 I1: wrong arguments give a failed JSON response, not only usage text."""
+    code, response = run(capsys, *argv)
+    assert code == 2
+    assert response["status"] == "failed"
+    assert response["error"]["code"] == "INVALID_INPUT"
+    assert response["job_id"] == ""
+
+
+def test_log_level_does_not_change_the_result(capsys, monkeypatch):
+    """US-SSA-E06-S03 I2: logs never change or feed the result."""
+    monkeypatch.delenv("SSA_MODEL_ID", raising=False)
+    outputs = []
+    for level in (logging.DEBUG, logging.CRITICAL):
+        logging.getLogger().setLevel(level)
+        outputs.append(run(capsys, "analyze", str(FIXTURES / "valid-minimal.json")))
+    logging.getLogger().setLevel(logging.WARNING)
+    assert outputs[0] == outputs[1]
