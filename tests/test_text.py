@@ -2,7 +2,7 @@
 
 import pytest
 
-from ssa.text import normalize_text
+from ssa.text import normalize_text, split_sentences
 
 
 @pytest.mark.parametrize(
@@ -33,6 +33,27 @@ def test_normalization_is_idempotent():
     assert normalize_text(normalize_text(raw)) == normalize_text(raw)
 
 
-@pytest.mark.skip(reason="US-SSA-E03-S01 not implemented")
-def test_splits_sentences():
-    """US-SSA-E03-S01 C1 sentence rule."""
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        (
+            "INT. KITCHEN - NIGHT\nMara pours coffee. She waits!",
+            ["INT. KITCHEN - NIGHT", "Mara pours coffee.", "She waits!"],
+        ),
+        ("Mr. Smith met Dr. Jones. They left.", ["Mr. Smith met Dr. Jones.", "They left."]),
+        ('"Hi!" she said. Really?! Yes.', ['"Hi!" she said.', "Really?!", "Yes."]),
+        ("TOMAS\nYou forgot breakfast again.\n\n", ["TOMAS", "You forgot breakfast again."]),
+        ("No final dot", ["No final dot"]),
+        ("", []),
+    ],
+)
+def test_splits_sentences(text, expected):
+    """US-SSA-E03-S01: fixed sentence rule (lines, end marks, abbreviations, lowercase continuation)."""
+    assert split_sentences(text) == expected
+
+
+def test_split_keeps_every_character_of_content():
+    text = "EXT. SEA - NOON\nThe boat cuts through waves. Tomas hauls the net!"
+    assert "".join(split_sentences(text)).replace(" ", "") == text.replace("\n", "").replace(
+        " ", ""
+    )

@@ -27,7 +27,7 @@
 | Q-5 | Reference hardware: CPU, GPU/VRAM, OS; which model file (name, quantization)? | Needed to pin the LLM runtime build | Your development PC; a 7-8B instruct model in Q4_K_M GGUF | RTX 5070 Ti (Blackwell, 16 GB); Ollama with the installed `mistral:latest`; loopback only (answered with US-SSA-E01-S03). |
 | Q-6 | "No maximum length": measured supported size, or truly unlimited? | NFR-001 placeholder 7,500 words | Measured size + deterministic chunking | |
 | Q-7 | English only: reject by `language` option only, or also detect non-English text? Which error code for detected text? | No code in SRS-A; .md has `UNSUPPORTED_LANGUAGE` | Both; use `UNSUPPORTED_LANGUAGE` for both | Both; `UNSUPPORTED_LANGUAGE` for the option and a separate `NON_ENGLISH_TEXT` for detected text, per the one-code-per-case rule (answered with US-SSA-E01-S02). |
-| Q-8 | Add optional `source_span` to each scene so coverage can be checked from output? | E03-S01 | Yes | |
+| Q-8 | Add optional `source_span` to each scene so coverage can be checked from output? | E03-S01 | Yes | Recommended default taken (owner asked to finish all stories): optional `source_span {first_sentence, last_sentence}` per scene (US-SSA-E03-S01). |
 | Q-9 | Boundary tolerance for golden tests: exact or ±1 sentence? | E03-S02 | ±1 sentence | |
 | Q-10 | "Prompts tied to duration": how? | E04-S01 | Prompt length band scales with duration band | |
 | Q-11 | User-supplied style tags: request field and rule (replace, merge, allowed values)? | Q D3 says user may give tags; §7.1 has no field | Add `input.options.style_tags`; merge, user tags first | |

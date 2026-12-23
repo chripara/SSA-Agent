@@ -113,7 +113,7 @@ Scenery-based cuts; automatic; duration per scene.
 
 - **priority_weight:** 98 · **estimate:** 3–7 d
 
-- **status:** todo
+- **status:** in-review
 
 - **As a** showrunner,
 - **I want** as many scenes as needed to cover text.

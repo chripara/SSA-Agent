@@ -172,6 +172,25 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 600
+        },
+        "source_span": {
+          "description": "Sentences of the script the scene covers, numbered from 0 by the analyzer's sentence rule (US-SSA-E03-S01, Q-8). Optional for consumers.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "first_sentence",
+            "last_sentence"
+          ],
+          "properties": {
+            "first_sentence": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "last_sentence": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },

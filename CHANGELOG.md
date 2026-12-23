@@ -5,6 +5,7 @@ All notable changes are listed here (Keep a Changelog style).
 ## Unreleased
 
 ### Added
+- US-SSA-E03-S01: fixed sentence splitter; the model proposes scene starts and the code builds contiguous scenes, so every sentence is in exactly one scene with no cap; scenes report `source_span`; `SEGMENTATION_FAILED` for text without sentences.
 - US-SSA-E03-S03: no request field can set scene boundaries; unknown fields are now refused at every level of the request (`UNKNOWN_FIELD`).
 - US-SSA-E01-S02: non-English script text is rejected with `NON_ENGLISH_TEXT` (offline rule: script share and function words); English with foreign names or a short quote passes.
 - US-SSA-E06-S02: determinism: canonical JSON and output hash, master seed from the request or HMAC of the job id with `SSA_SEED_SECRET` (`DETERMINISM_CONFIG_INVALID` when neither exists), versioned prompt template in the logs, one warm-up model call against the cold-start difference.
