@@ -56,7 +56,7 @@ graph LR
 | 8 | US-SSA-E03-S01 | Variable scene count | E01-S01 | core | no | in-review |
 | 9 | US-SSA-E03-S02 | Scenery-based boundaries | E03-S01 | core, risk | no | in-review |
 | 10 | US-SSA-E02-S03 | Single full pass | E03-S02 | constraint | no | in-review |
-| 11 | US-SSA-E02-S02 | Long scripts | E02-S03 | risk | no | todo |
+| 11 | US-SSA-E02-S02 | Long scripts | E02-S03 | risk | no | in-review |
 | 12 | US-SSA-E05-S02 | Durations | E03-S01 | value | yes | todo |
 | 13 | US-SSA-E04-S01 | Clarity over density | E01-S01 | value | no | todo |
 | 14 | US-SSA-E04-S02 | Camera direction | E04-S01 | value | no | todo |

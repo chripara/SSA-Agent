@@ -14,6 +14,12 @@ How a call works:
 Failures: runtime unreachable, timeout or invalid JSON -> MODEL_INFERENCE_FAILED; HTTP 404 from
 the runtime (model not installed) -> MODEL_NOT_FOUND.
 
+Context window: every call asks for CONTEXT_TOKENS (num_ctx) so a chunk of
+ssa.segment.MAX_CHUNK_WORDS words, the instructions and the answer fit (US-SSA-E02-S02).
+
+Determinism (US-SSA-E06-S02): each LocalModel instance makes one short warm-up call with the
+same decoding options before its first real call, because the first answer after a cold model
+load was seen to differ from later ones. Scope of the guarantee: ssa.determinism.
 Determinism (US-SSA-E06-S02): before every real call the same request is sent with
 num_predict PRIME_TOKENS and its answer ignored. Ollama keeps the evaluated prompt in its cache,
 and an answer computed from the cache was seen to differ from a freshly computed one (first run
@@ -32,6 +38,9 @@ from ssa.errors import SsaError
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
+CONTEXT_TOKENS = 8192
+WARM_UP_PROMPT = 'Return the JSON object {"ready": true}.'
+WARM_UP_TOKENS = 8
 PRIME_TOKENS = 1
 
 
@@ -63,7 +72,7 @@ class LocalModel:
             ) from exc
 
     def _post(self, prompt: str, seed: int, fmt, num_predict: int | None) -> dict:
-        options = {"temperature": 0, "top_k": 1, "seed": seed}
+        options = {"temperature": 0, "top_k": 1, "seed": seed, "num_ctx": CONTEXT_TOKENS}
         if num_predict is not None:
             options["num_predict"] = num_predict
         body = {
